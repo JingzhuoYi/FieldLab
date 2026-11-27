@@ -42,24 +42,19 @@ pip install -r requirements.txt
 ```
 > 如需 USB 直连索尼相机，请先安装 [gphoto2](http://www.gphoto.org/)（macOS：`brew install gphoto2`；Linux：`sudo apt install gphoto2`）。
 
-### 1. 一键启动 Web 控制台（本地体验 / 文件夹监听）
+### 1. 一键启动 Web 控制台（推荐）
 ```bash
 python run.py
-# 等价于：python -m fieldlab run --source watch
 ```
-打开浏览器访问 **http://localhost:8765**：
-- 可直接把 `.ARW` 或 `.JPG` 拖入 `data/incoming/` 目录触发流式合成；
-- 或使用页面底部的「本地照片文件夹批量导入合成」直接原地处理本地照片夹。
+- **智能识别模式**：已安装 `gphoto2` 时自动进入 USB 相机联机模式（插上相机即可开拍，网页底部的「本地照片文件夹批量导入」同样可用）；未安装 `gphoto2` 时自动回退到本地文件夹监听模式（`--source watch`）。
+- 打开浏览器访问 **http://localhost:8765** 即可使用。
 
-### 2. 连接索尼微单实拍（USB-C 联机）
-先在相机菜单设置一次：
+### 2. 连接索尼微单实拍前的相机设置（仅需一次）
+在相机菜单设置：
 1. `设置` → `USB 连接` → **`电脑遥控`（PC Remote）**
 2. `设置` → `电脑遥控设置` → `静止影像保存目的地` → **`电脑 + 相机`**
 
-插上 Type-C 数据线后运行：
-```bash
-python -m fieldlab run --source gphoto2
-```
+插上 Type-C 数据线后直接运行 `python run.py`（或显式指定 `python -m fieldlab run --source gphoto2`）。
 
 ### 3. 命令行离线批量处理
 ```bash
