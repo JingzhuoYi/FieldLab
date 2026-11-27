@@ -1,0 +1,46 @@
+# FieldLab — Configuration
+# Portable across macOS (Phase 1) and Raspberry Pi Linux (Phase 2)
+
+paths:
+  incoming_dir: "./data/incoming"
+  output_dir: "./data/output"
+  work_dir: "./data/work"
+
+pipeline:
+  # Default synthesis mode: mean | max | median | hdr
+  default_mode: "mean"
+  # Enable automatic frame alignment (recommended for slight tripod vibration / HDR)
+  align_frames: true
+  # Seconds of inactivity after the last received photo before auto-finalizing a group
+  # Set to 0 to disable auto-timeout and rely solely on manual finalize button
+  idle_timeout_sec: 15
+  # Minimum frames required to run synthesis (if 1 frame arrives, still exports TIFF + JPEG)
+  min_frames: 2
+  # Decode RAW at half resolution for ultra-fast preview/testing (false = full 24MP on A7M3)
+  raw_half_size: false
+  # Maximum edge pixels for live web preview updated after every shot
+  preview_max_edge: 1280
+  # Delete temporary per-session cache files after finalization
+  cleanup_work_files: true
+
+output:
+  save_tiff_16bit: true
+  save_jpeg: true
+  jpeg_quality: 93
+  # Natural landscape finishing for the ready-to-share JPEG (does NOT affect 16-bit TIFF)
+  jpeg_auto_levels: true
+  jpeg_contrast: 1.08
+  jpeg_saturation: 1.10
+  jpeg_sharpen: 0.35
+
+camera:
+  # Sony A7M3 gphoto2 settings
+  gphoto2_bin: "gphoto2"
+  # Kill macOS PTPCamera / Linux gvfs processes that lock USB camera port
+  auto_release_usb_lock: true
+  # Polling interval (sec) for folder watcher mode
+  watch_poll_interval: 0.4
+
+web:
+  host: "0.0.0.0"
+  port: 8765

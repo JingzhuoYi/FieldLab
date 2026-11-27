@@ -1,0 +1,3754 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="theme-color" content="#0A090C" />
+  <title>FieldLab · 荒野暗房</title>
+  <style>
+    :root {
+      --bg: #0A090C;
+      --card: #151319;
+      --drawer-bg: rgba(21, 19, 25, 0.84);
+      --card-2: #100E13;
+      --border: #2B2630;
+      --text: #F7F5F7;
+      --muted: #A39AA8;
+      --accent: #E61A23;
+      --accent-fg: #ffffff;
+      --accent-soft: rgba(230, 26, 35, 0.16);
+      --warn-bg: rgba(234, 179, 8, 0.10);
+      --warn-border: rgba(234, 179, 8, 0.35);
+      --warn-text: #fde68a;
+      --tip-bg: rgba(56, 189, 248, 0.08);
+      --tip-border: rgba(56, 189, 248, 0.28);
+      --tip-strong: #7dd3fc;
+      --tag-bg: rgba(56, 189, 248, 0.15);
+      --tag-text: #7dd3fc;
+      --badge-text: #fda4af;
+      --sec-btn-bg: #1f1f26;
+      --danger-text: #fca5a5;
+      --log-bg: #0a0a0d;
+      --log-text: #94a3b8;
+      --ok: #22c55e;
+      --warn: #eab308;
+      --danger: #ef4444;
+      --blue: #38bdf8;
+      --tile-radius: 14px;
+      --tile-gap: 14px;
+      --scene-cols: 4;
+      --double-cols: 3;
+      --icon-size: 22px;
+      --card-radius: 14px;
+      --fill-duration: 0.80s;
+      --fade-duration: 0.35s;
+      --panel-open-duration: 1.20s;
+      --panel-close-duration: 0.85s;
+      --panel-ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --proj-modal-width: 960px;
+      --proj-cols: 3;
+      --theme-wave-duration: 1.30s;
+      --theme-wave-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+      --tab-slide-duration: 1.20s;
+      --tab-slide-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+      --help-morph-duration: 0.42s;
+      --help-text-duration: 0.38s;
+      --help-morph-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+      --help-text-shift: 17px;
+      --help-text-blur: 7.5px;
+    }
+    @property --wave-r {
+      syntax: '<length>';
+      inherits: false;
+      initial-value: 0px;
+    }
+    #themeWaveStack {
+      position: fixed;
+      inset: 0;
+      z-index: 9000;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    #settingsWaveStack {
+      position: fixed;
+      inset: 0;
+      z-index: 10005;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .theme-wave-layer {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      background: var(--bg);
+      color: var(--text);
+      will-change: clip-path;
+    }
+    .theme-wave-layer .theme-wave-scroll {
+      width: 100%;
+    }
+    .drawer-wave-layer {
+      position: fixed;
+      pointer-events: none;
+      overflow-y: auto;
+      background: var(--drawer-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      color: var(--text);
+      font-size: 12.5px;
+      line-height: 1.6;
+      box-sizing: border-box;
+      will-change: clip-path;
+    }
+    .fab-wave-layer {
+      position: fixed;
+      pointer-events: none;
+      border-radius: 50%;
+      background: var(--card);
+      color: var(--text);
+      border: 1.5px solid var(--accent);
+      font-size: 19px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      will-change: clip-path;
+    }
+    .fab-wave-layer.fab-settings {
+      font-size: 20px;
+      border-color: var(--border);
+    }
+    html.no-theme-trans #appRoot,
+    html.no-theme-trans #appRoot *,
+    html.no-theme-trans #settingsDrawer,
+    html.no-theme-trans #settingsDrawer *,
+    html.no-theme-trans #helpDrawer,
+    html.no-theme-trans #helpDrawer *,
+    html.no-theme-trans #helpToggleBtn,
+    html.no-theme-trans #settingsToggleBtn {
+      transition: none !important;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px 16px 72px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand h1 { font-size: 20px; margin: 0; letter-spacing: 0.3px; }
+    .brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+    .dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .dot.busy { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+    .dot.err { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+
+    /* Top Left/Right <ul> Switcher */
+    ul.module-nav {
+      list-style: none;
+      margin: 0 0 16px;
+      padding: 4px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    ul.module-nav li { margin: 0; padding: 0; }
+    ul.module-nav li button {
+      width: 100%;
+      background: transparent;
+      border: 1.5px solid transparent;
+      color: var(--muted);
+      padding: 11px 14px;
+      border-radius: 9px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transition: color 0.25s ease, border-color var(--fade-duration) ease;
+      position: relative;
+      overflow: hidden;
+    }
+    ul.module-nav li button > * { position: relative; z-index: 1; }
+    ul.module-nav li button small { font-size: 11px; font-weight: 400; opacity: 0.85; }
+    ul.module-nav li button.active {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .tab-stage {
+      position: relative;
+      overflow: hidden;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .tab-panel.sliding { display: block; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 840px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--card-radius);
+      padding: 16px;
+    }
+    .card h2 {
+      font-size: 15px;
+      margin: 0 0 12px;
+      color: var(--text);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .preview-box {
+      width: 100%;
+      aspect-ratio: 3 / 2;
+      background: #07090d;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .preview-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: none;
+    }
+    .preview-placeholder {
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      padding: 20px;
+    }
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .stat {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+    .stat .val { font-size: 18px; font-weight: 700; }
+    .stat .lbl { font-size: 11px; color: var(--muted); }
+
+    /* Mode Selector Buttons */
+    .modes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+      position: relative;
+    }
+    .mode-btn {
+      background: var(--card-2);
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      padding: 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      text-align: center;
+      transition: border-color var(--fade-duration) ease, transform 0.15s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .mode-btn > * { position: relative; z-index: 1; }
+    .mode-btn:hover { border-color: var(--accent); }
+    .mode-btn.active { border-color: var(--accent); }
+    .mode-btn.span2 { grid-column: span 2; }
+    .mode-btn .title { font-size: 13px; font-weight: 600; display: block; }
+    .mode-btn .desc { font-size: 11px; color: var(--muted); display: block; margin-top: 2px; }
+    .mode-btn.mode-beta .title { opacity: 0.52; }
+    .mode-btn.mode-beta .desc { opacity: 0.52; }
+
+    /* Square Cards (Double Exposure Blends & AutoPilot Scenes) */
+    .sq-section-label { font-size: 12px; color: var(--muted); margin: 4px 0 8px; font-weight: 600; }
+    .square-grid { display: grid; gap: var(--tile-gap); margin-bottom: 12px; position: relative; }
+    .square-grid.doubles { grid-template-columns: repeat(var(--double-cols), minmax(0, 1fr)); }
+    .square-grid.scenes { grid-template-columns: repeat(var(--scene-cols), minmax(0, 1fr)); }
+    @media (max-width: 560px) {
+      .square-grid.scenes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .sq-tile {
+      aspect-ratio: 1 / 1;
+      background: var(--card-2);
+      border: 1.5px solid var(--border);
+      border-radius: var(--tile-radius);
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color var(--fade-duration) ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .sq-tile > * { position: relative; z-index: 1; }
+    .sq-tile:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .sq-tile.active { border-color: var(--accent); }
+    .sq-icon { font-size: var(--icon-size); line-height: 1.1; }
+    .sq-title { font-size: 12px; font-weight: 700; color: var(--text); }
+    .sq-desc { font-size: 10px; color: var(--muted); line-height: 1.3; }
+    .sq-tag {
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--tag-bg);
+      color: var(--tag-text);
+      margin-top: 2px;
+    }
+
+    /* Circular Click-Origin Ink-Fill Layer */
+    ul.module-nav li button::before,
+    .mode-btn::before,
+    .sq-tile::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background: var(--accent-soft);
+      opacity: 0;
+      clip-path: circle(0px at var(--cx, 50%) var(--cy, 50%));
+      transition: opacity var(--fade-duration) ease;
+    }
+    ul.module-nav li button.active::before,
+    .mode-btn.active::before,
+    .sq-tile.active::before {
+      opacity: 1;
+      clip-path: circle(var(--cr, 120%) at var(--cx, 50%) var(--cy, 50%));
+      transition:
+        clip-path var(--fill-duration) cubic-bezier(0.25, 0.1, 0.25, 1),
+        opacity 0.20s ease;
+    }
+    .ink-reset::before {
+      transition: none !important;
+      clip-path: circle(0px at var(--cx, 50%) var(--cy, 50%)) !important;
+      opacity: 0 !important;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+    .controls-row label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--card-2);
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .controls-row input[type="number"],
+    .scene-custom input[type="number"],
+    .controls-row select,
+    .gear-row select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 12px;
+    }
+    .controls-row input[type="number"], .scene-custom input[type="number"] { width: 58px; }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    button.primary {
+      background: var(--accent);
+      color: var(--accent-fg);
+      border: none;
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.secondary {
+      background: var(--sec-btn-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button.secondary:hover { border-color: var(--accent); }
+    button.secondary:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.danger {
+      background: rgba(239, 68, 68, 0.14);
+      color: var(--danger-text);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button.danger:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .tip-card {
+      background: var(--tip-bg);
+      border: 1px solid var(--tip-border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: var(--text);
+      margin-top: 10px;
+    }
+    .tip-card strong { color: var(--tip-strong); }
+    .tip-card ul { margin: 4px 0 0; padding-left: 18px; }
+    .tip-card li { margin-bottom: 4px; }
+
+    .warn-strip {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12px;
+      margin-bottom: 14px;
+    }
+    .err-banner {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: var(--danger-text);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      margin-bottom: 12px;
+      display: none;
+    }
+    .log-list {
+      margin-top: 12px;
+      max-height: 150px;
+      overflow-y: auto;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: var(--log-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      color: var(--log-text);
+    }
+    .log-list div { margin-bottom: 3px; }
+
+    /* Camera + Lens Selector & Sliders */
+    .gear-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    @media (max-width: 560px) { .gear-row { grid-template-columns: 1fr; } }
+    .gear-field {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+      justify-content: center;
+    }
+    .gear-field select { width: 100%; font-size: 12px; }
+    .gear-summary {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .slider-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+    .slider-row { background: var(--card-2); border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; }
+    .slider-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 12px; }
+    .slider-top .s-name { color: var(--muted); font-weight: 600; }
+    .slider-top .val-badge {
+      background: var(--accent-soft);
+      color: var(--badge-text);
+      border: 1px solid var(--accent);
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .slider-top .val-badge.changed {
+      background: rgba(34, 197, 94, 0.18);
+      color: #22c55e;
+      border-color: rgba(34, 197, 94, 0.55);
+    }
+    .slider-track { display: grid; grid-template-columns: 28px 1fr 28px; align-items: center; gap: 8px; }
+    .slider-track input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .step-btn { background: var(--sec-btn-bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; height: 26px; cursor: pointer; }
+    .step-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .slider-ends { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-top: 3px; }
+    .cam-btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .cam-btn-row button { width: 100%; padding: 10px 12px; font-size: 13px; font-weight: 600; }
+
+    .hist-box {
+      height: 62px;
+      background: #0a0a0d;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 6px 2px;
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      margin-top: 10px;
+    }
+    .hist-bar { flex: 1; border-radius: 2px 2px 0 0; min-height: 2px; }
+    .meter-meta {
+      margin-top: 8px;
+      font-size: 12px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .scene-custom {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 12px;
+    }
+    .scene-custom label { display: inline-flex; align-items: center; gap: 4px; }
+
+    .import-box { margin-top: 16px; }
+    .import-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .import-row input[type="text"] {
+      flex: 1;
+      min-width: 240px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 13px;
+    }
+
+    /* Shared Gallery */
+    .gallery { margin-top: 18px; }
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 14px;
+    }
+    .gal-item {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .gal-item img {
+      width: 100%;
+      aspect-ratio: 3 / 2;
+      object-fit: cover;
+      display: block;
+      background: #07090d;
+    }
+    .gal-meta { padding: 10px 12px; }
+    .gal-meta .name { font-size: 13px; font-weight: 600; word-break: break-all; }
+    .gal-meta .sub { font-size: 11px; color: var(--muted); margin: 2px 0 8px; }
+    .gal-links { display: flex; gap: 6px; margin-bottom: 6px; }
+    .gal-links a {
+      flex: 1;
+      text-align: center;
+      text-decoration: none;
+      font-size: 12px;
+      padding: 6px;
+      border-radius: 7px;
+      font-weight: 600;
+    }
+    .dl-jpg { background: var(--accent-soft); color: var(--badge-text); border: 1px solid var(--accent); }
+    .dl-tif { background: var(--tag-bg); color: var(--tag-text); border: 1px solid var(--tip-border); }
+    .gal-actions { display: flex; gap: 6px; }
+    .gal-actions button { flex: 1; font-size: 12px; padding: 5px 8px; border-radius: 7px; cursor: pointer; }
+
+    /* ============================================================
+       SIDE FLOATING HELP (?) & SETTINGS (⚙) DRAWERS + RADIAL PANELS
+    ============================================================ */
+    #helpToggleBtn, #settingsToggleBtn {
+      position: fixed;
+      left: 18px;
+      z-index: 9999;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--card);
+      color: var(--text);
+      border: 1.5px solid var(--accent);
+      font-size: 19px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: none;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    #helpToggleBtn { bottom: 72px; }
+    #settingsToggleBtn { bottom: 18px; font-size: 20px; border-color: var(--border); }
+    #helpToggleBtn:hover, #settingsToggleBtn:hover {
+      transform: scale(1.08);
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-fg);
+    }
+    #helpDrawer, #settingsDrawer {
+      position: fixed;
+      left: 72px;
+      bottom: 18px;
+      max-height: calc(100vh - 36px);
+      width: 345px;
+      max-width: calc(100vw - 88px);
+      z-index: 9998;
+      background: var(--drawer-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      overflow-y: auto;
+      box-shadow: none;
+      color: var(--text);
+      font-size: 12.5px;
+      line-height: 1.6;
+    }
+    /* Circular Radial Open/Close Animation (Originating from Trigger Icon) */
+    .radial-panel {
+      clip-path: circle(0px at var(--rx, 0px) var(--ry, 100%));
+      opacity: 0;
+      pointer-events: none;
+      visibility: hidden;
+      will-change: clip-path, opacity;
+      transition:
+        clip-path var(--panel-close-duration) var(--panel-ease),
+        opacity var(--panel-close-duration) ease,
+        visibility 0s linear var(--panel-close-duration);
+    }
+    .radial-panel.open {
+      clip-path: circle(var(--rr, 1200px) at var(--rx, 0px) var(--ry, 100%));
+      opacity: 1;
+      pointer-events: auto;
+      visibility: visible;
+      transition:
+        clip-path var(--panel-open-duration) var(--panel-ease),
+        opacity calc(var(--panel-open-duration) * 0.45) ease,
+        visibility 0s linear 0s;
+    }
+    .radial-panel.radial-reset {
+      transition: none !important;
+    }
+    .drawer-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .drawer-head h3 { margin: 0; font-size: 15px; color: var(--text); }
+    .drawer-close {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .drawer-close:hover { border-color: var(--accent); }
+    .help-ctx-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--badge-text);
+      border: 1px solid var(--accent);
+      margin-bottom: 12px;
+    }
+    .help-card {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    .help-card h4 { margin: 0 0 6px; font-size: 13px; color: var(--text); }
+    .help-card ol, .help-card ul { margin: 0; padding-left: 18px; color: var(--muted); }
+    .help-card li { margin-bottom: 5px; }
+    .help-card strong { color: var(--text); }
+    .help-inline-link {
+      color: var(--tip-strong);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .help-inline-link:hover { opacity: 0.85; }
+
+    /* Wide Horizontal Projection Comparison Panel (Breaks Out Beyond ? Drawer) */
+    #projCompareBackdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 10001;
+      background: rgba(0, 0, 0, 0.52);
+      backdrop-filter: blur(4px);
+      opacity: 0;
+      pointer-events: none;
+      visibility: hidden;
+      transition: opacity var(--panel-close-duration) ease, visibility 0s linear var(--panel-close-duration);
+    }
+    #projCompareBackdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+      visibility: visible;
+      transition: opacity var(--panel-open-duration) ease, visibility 0s linear 0s;
+    }
+    #projComparePanel {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: min(var(--proj-modal-width), calc(100vw - 32px));
+      max-height: calc(100vh - 48px);
+      z-index: 10002;
+      background: var(--drawer-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px 20px;
+      overflow-y: auto;
+      box-shadow: none;
+      color: var(--text);
+    }
+    .proj-compare-grid {
+      display: grid;
+      grid-template-columns: repeat(var(--proj-cols), minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    @media (max-width: 780px) {
+      .proj-compare-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 500px) {
+      .proj-compare-grid { grid-template-columns: 1fr; }
+    }
+    .proj-card {
+      background: var(--card-2);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      cursor: pointer;
+      transition: border-color 0.2s, transform 0.15s;
+    }
+    .proj-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .proj-card.active { border-color: var(--accent); background: var(--accent-soft); }
+    .proj-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .proj-card-title { font-size: 13px; font-weight: 700; color: var(--text); }
+    .proj-card-fov {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--tag-bg);
+      color: var(--tag-text);
+      white-space: nowrap;
+    }
+    .proj-svg-wrap {
+      background: #07090d;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 62px;
+    }
+    .proj-svg-wrap svg { width: 100%; height: 48px; }
+    .proj-spec-row { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+    .proj-spec-row strong { color: var(--badge-text); }
+    .proj-spec-pill {
+      margin-top: auto;
+      padding-top: 6px;
+      border-top: 1px dashed var(--border);
+      font-size: 11px;
+      color: var(--tip-strong);
+      line-height: 1.45;
+    }
+
+    .set-theme-grid, .lang-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .set-theme-btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      transition: border-color 0.15s;
+    }
+    .set-theme-btn:hover, .set-theme-btn.active { border-color: var(--accent); background: var(--accent-soft); }
+    .swatch { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.35); }
+    .lan-box { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+    .lan-box input {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--tip-strong);
+      border-radius: 8px;
+      padding: 7px 8px;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+  </style>
+</head>
+<body>
+  <div id="themeWaveStack" aria-hidden="true"></div>
+  <div id="settingsWaveStack" aria-hidden="true"></div>
+  <div id="appRoot" class="container">
+    <header>
+      <div class="brand">
+        <h1 id="brandTitle" data-i18n="brandTitle">FieldLab · 荒野暗房</h1>
+        <p id="brandSub" data-i18n="brandSub">边拍 · 边存卡 · 边对齐预处理 · 自动输出 16-bit 无损 TIFF + 直出 JPEG</p>
+      </div>
+      <div class="pill">
+        <span id="connDot" class="dot"></span>
+        <span id="connText" data-i18n="connecting">正在连接...</span>
+      </div>
+    </header>
+
+    <div id="errBanner" class="err-banner"></div>
+
+    <!-- Top Left / Right <ul> Switcher -->
+    <ul class="module-nav" role="tablist">
+      <li>
+        <button id="tabBtnManual" class="active" onclick="switchTab('manual')">
+          <span data-i18n="tabManualTitle">FieldLab · 手动版</span>
+          <small data-i18n="tabManualSub">机身手动按快门，后台接收合成</small>
+        </button>
+      </li>
+      <li>
+        <button id="tabBtnAuto" onclick="switchTab('auto')">
+          <span data-i18n="tabAutoTitle">AutoPilot · 自动版</span>
+          <small data-i18n="tabAutoSub">网页改相机参数 · 实时取景自动测光 · 一键拍摄合成</small>
+        </button>
+      </li>
+    </ul>
+
+    <!-- ==================== TAB STAGE (CLIPPED HORIZONTAL SLIDE) ==================== -->
+    <div id="tabStage" class="tab-stage">
+    <!-- ==================== TAB 1: MANUAL FIELDLAB ==================== -->
+    <section id="panelManual" class="tab-panel active">
+      <div class="warn-strip" data-i18n-html="manualWarnStrip">
+        ⏱ <strong>间隔拍摄提醒：</strong>连拍或间隔拍摄时，建议单张快门间隔<strong>大于照片传输时间（至少 &gt; 1 秒，推荐 1.5–2 秒）</strong>，避免相机缓存堆积或在极端传输间隙漏帧。
+      </div>
+
+      <div class="grid">
+        <!-- Left: Live Progressive Preview -->
+        <div class="card">
+          <h2>
+            <span data-i18n="livePreviewTitle">实时合成预览</span>
+            <span id="statusBadge" style="font-size:12px;color:var(--muted);" data-i18n="statusIdleShort">待命中</span>
+          </h2>
+          <div class="preview-box">
+            <img id="liveImg" alt="Live preview" />
+            <div id="previewEmpty" class="preview-placeholder" data-i18n-html="previewEmptyHtml">
+              等待第一张照片传入...<br />
+              <span style="font-size:12px;opacity:0.75;">（调好参数后直接按机身快门，每拍一张即在此实时更新合成效果）</span>
+            </div>
+          </div>
+          <div class="stats-row">
+            <div class="stat">
+              <div id="statFrames" class="val">0</div>
+              <div class="lbl" data-i18n="statFramesLbl">本组已合成张数</div>
+            </div>
+            <div class="stat">
+              <div id="statQueue" class="val">0</div>
+              <div class="lbl" data-i18n="statQueueLbl">后台待处理队列</div>
+            </div>
+            <div class="stat">
+              <div id="statCountdown" class="val">--</div>
+              <div class="lbl" data-i18n="statCountdownLbl">自动成片倒计时</div>
+            </div>
+          </div>
+          <div id="frameLog" class="log-list" data-i18n="frameLogEmpty">等待拍摄日志...</div>
+        </div>
+
+        <!-- Right: Mode Selector & Controls -->
+        <div class="card">
+          <h2 data-i18n="modePanelTitle">合成模式与控制</h2>
+          <div class="modes" id="modeGrid">
+            <button class="mode-btn" data-mode="mean" onclick="setMode('mean', this)">
+              <span class="title" data-i18n="modeMeanTitle">🌊 均值慢门 / 降噪</span>
+              <span class="desc" data-i18n="modeMeanDesc">模拟 ND 滤镜拉丝水流/流云</span>
+            </button>
+            <button class="mode-btn" data-mode="hdr" onclick="setMode('hdr', this)">
+              <span class="title" data-i18n="modeHdrTitle">🌅 大光比 HDR 合成</span>
+              <span class="desc" data-i18n="modeHdrDesc">物理线性合并，日落逆光无黑圈</span>
+            </button>
+            <button class="mode-btn" data-mode="max" onclick="setMode('max', this)">
+              <span class="title" data-i18n="modeMaxTitle">✨ 星轨 / 车轨变亮</span>
+              <span class="desc" data-i18n="modeMaxDesc">最大值叠加，逐张生长光轨</span>
+            </button>
+            <button class="mode-btn" data-mode="median" onclick="setMode('median', this)">
+              <span class="title" data-i18n="modeMedianTitle">🚶 中位数去路人</span>
+              <span class="desc" data-i18n="modeMedianDesc">自动擦除景区移动人群</span>
+            </button>
+            <button class="mode-btn" data-mode="double" onclick="setMode('double', this)">
+              <span class="title" data-i18n="modeDoubleTitle">🎨 二次 / 多重曝光融合</span>
+              <span class="desc" data-i18n="modeDoubleDesc">拍摄 2 次或多次创意叠合</span>
+            </button>
+            <button class="mode-btn mode-beta" data-mode="panorama" onclick="setMode('panorama', this)">
+              <span class="title" data-i18n="modePanoTitle">🏞️ 全景接片合成（不成熟）</span>
+              <span class="desc" data-i18n="modePanoDesc">多张自动无缝拼接 + 裁黑边</span>
+            </button>
+          </div>
+
+          <!-- Square Double Exposure Blend Cards -->
+          <div id="doubleBlendBox" style="display:none;">
+            <div class="sq-section-label" data-i18n="doubleBlendLabel">二次曝光融合方式：</div>
+            <div class="square-grid doubles" id="doubleGrid">
+              <div class="sq-tile active" data-blend="screen" onclick="selectDoubleBlend('screen', this)">
+                <div class="sq-title" data-i18n="blendScreenTitle">滤色 Screen</div>
+                <div class="sq-desc" data-i18n-html="blendScreenDesc">胶片经典重曝<br />暗剪影填满光斑</div>
+                <div class="sq-tag" data-i18n="blendScreenTag">推荐 · 稍欠曝</div>
+              </div>
+              <div class="sq-tile" data-blend="average" onclick="selectDoubleBlend('average', this)">
+                <div class="sq-title" data-i18n="blendAvgTitle">透明叠化 Average</div>
+                <div class="sq-desc" data-i18n-html="blendAvgDesc">50% 梦幻叠加<br />适合分身/转场</div>
+                <div class="sq-tag" data-i18n="blendAvgTag">百搭 · 正常曝光</div>
+              </div>
+              <div class="sq-tile" data-blend="multiply" onclick="selectDoubleBlend('multiply', this)">
+                <div class="sq-title" data-i18n="blendMulTitle">正片叠底 Multiply</div>
+                <div class="sq-desc" data-i18n-html="blendMulDesc">白底版画剪影<br />白处透出纹理</div>
+                <div class="sq-tag" data-i18n="blendMulTag">白底 · 稍提亮</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Square Panorama Projection Cards (mirrors Double Exposure style) -->
+          <div id="panoProjBox" style="display:none;">
+            <div class="sq-section-label" style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <span data-i18n="panoProjLabel">全景投影方式（可拍完后随时切换实时预览）：</span>
+              <span id="panoProjLiveInfo" style="font-size:11px;color:#7dd3fc;font-weight:400;"></span>
+            </div>
+            <div class="square-grid doubles" id="panoProjGrid">
+              <div class="sq-tile active" data-proj="auto" onclick="selectPanoProj('auto', this)">
+                <div class="sq-title" data-i18n="projAutoTitle">智能推荐 Auto</div>
+                <div class="sq-desc" data-i18n-html="projAutoDesc">按视角自动切换<br />省心抑制畸变</div>
+                <div class="sq-tag" data-i18n="projAutoTag">默认 · 推荐</div>
+              </div>
+              <div class="sq-tile" data-proj="panini" onclick="selectPanoProj('panini', this)">
+                <div class="sq-title" data-i18n="projPaniniTitle">帕尼尼 Panini</div>
+                <div class="sq-desc" data-i18n-html="projPaniniDesc">竖线笔直不弯<br />边缘拉伸极小</div>
+                <div class="sq-tag" data-i18n="projPaniniTag">建筑 / 超广首选</div>
+              </div>
+              <div class="sq-tile" data-proj="rectilinear" onclick="selectPanoProj('rectilinear', this)">
+                <div class="sq-title" data-i18n="projRectTitle">透视 Rectilinear</div>
+                <div class="sq-desc" data-i18n-html="projRectDesc">横竖直线全直<br />真实广角镜头感</div>
+                <div class="sq-tag" data-i18n="projRectTag">≤110° 建筑室内</div>
+              </div>
+              <div class="sq-tile" data-proj="cylindrical" onclick="selectPanoProj('cylindrical', this)">
+                <div class="sq-title" data-i18n="projCylTitle">圆柱 Cylindrical</div>
+                <div class="sq-desc" data-i18n-html="projCylDesc">竖线笔直<br />无极水平横摇</div>
+                <div class="sq-tag" data-i18n="projCylTag">宽广风光 / 360°</div>
+              </div>
+              <div class="sq-tile" data-proj="equirect" onclick="selectPanoProj('equirect', this)">
+                <div class="sq-title" data-i18n="projEquiTitle">球面 Equirect</div>
+                <div class="sq-desc" data-i18n-html="projEquiDesc">天地视野均衡<br />360°×180° 标准</div>
+                <div class="sq-tag" data-i18n="projEquiTag">多排 / 大俯仰</div>
+              </div>
+              <div class="sq-tile" data-proj="stereographic" onclick="selectPanoProj('stereographic', this)">
+                <div class="sq-title" data-i18n="projStereoTitle">球极 Stereographic</div>
+                <div class="sq-desc" data-i18n-html="projStereoDesc">保形不拉扁<br />戏剧广角张力</div>
+                <div class="sq-tag" data-i18n="projStereoTag">超大视角 / 创意</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="controls-row" style="justify-content:center;text-align:center;">
+            <label>
+              <input type="checkbox" id="alignCheck" onchange="updateSettings()" />
+              <span data-i18n="alignCheckLbl">自动透视微抖对齐</span>
+            </label>
+            <label>
+              <span data-i18n="idleTimeoutLbl">空闲自动成片</span>
+              <input type="number" id="timeoutInput" min="0" max="300" step="1" value="15" onchange="updateSettings()" />
+              <span data-i18n="unitSec">秒</span>
+            </label>
+          </div>
+
+          <div class="btn-row">
+            <button id="finalizeBtn" class="primary" onclick="finalizeNow()" data-i18n="finishBtn">完成本组并立刻成片</button>
+            <button id="discardBtn" class="danger" onclick="discardNow()" data-i18n="discardBtn">丢弃</button>
+          </div>
+
+          <div class="tip-card">
+            <ul>
+              <li data-i18n-html="rawTipHtml"><strong>RAW 建议：</strong>日常推荐压缩 RAW；星空/星轨建议未压缩 RAW。点击左下角 <strong>?</strong> 查看当前模式详细指南。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Zero-Copy Local Folder Batch Importer -->
+      <div class="card import-box">
+        <h2><span id="importTitle" data-i18n="importTitle">本地照片文件夹批量导入合成</span></h2>
+        <div class="import-row">
+          <input type="text" id="importFolderInput" data-i18n-placeholder="importFolderPlaceholder" placeholder="输入或选择本地照片目录路径，例如 /Users/.../旅行照片" />
+          <button class="secondary" onclick="pickImportFolder()" data-i18n="pickFolderBtn">📁 选择文件夹</button>
+          <button class="secondary" onclick="scanImportFolder()" data-i18n="scanFolderBtn">🔍 扫描统计</button>
+          <button id="startImportBtn" class="primary" style="padding:9px 14px;font-size:13px;" onclick="startImportFolder()" data-i18n="startImportBtn">按当前模式导入合成</button>
+        </div>
+        <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:12px;color:var(--muted);">
+          <label><input type="checkbox" id="importRecursiveCheck" /> <span data-i18n="importRecursiveLbl">包含子文件夹</span></label>
+          <span id="importScanSummary" data-i18n="importSummaryDefault">零拷贝原地流式读取：均值 / 星轨 / 二次曝光为 O(1) 恒定内存，可放心处理大批 .ARW。</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: AUTOPILOT ==================== -->
+    <section id="panelAuto" class="tab-panel">
+      <div class="warn-strip" data-i18n-html="autoWarnStrip">
+        🤖 <strong>自动控参提示：</strong>远程修改快门/光圈或执行自动包围 HDR 时，请将相机顶部拨盘转至 <strong>M 档</strong>（或 A 档）。操作自动版时程序会自动协调 USB 控制权，结束后自动恢复手动监听。
+      </div>
+
+      <div class="grid">
+        <!-- Left: LiveView & Auto-Metering Panel -->
+        <div class="card">
+          <h2>
+            <span data-i18n="liveviewPanelTitle">实时取景 &amp; 自动测光诊断</span>
+            <span id="autoStatusBadge" style="font-size:12px;color:#fda4af;" data-i18n="statusIdleShort">待命中</span>
+          </h2>
+          <div class="preview-box">
+            <img id="liveviewImg" alt="Camera LiveView" />
+            <div id="liveviewEmpty" class="preview-placeholder" data-i18n-html="liveviewEmptyHtml">
+              点击下方「立即自动测光检验」<br />
+              <span style="font-size:12px;opacity:0.75;">直接抓取相机取景器画面（零快门损耗）并分析直方图与 HDR 档位</span>
+            </div>
+          </div>
+
+          <div id="histBox" class="hist-box" data-i18n-title="histTitle" title="亮度直方图（左=暗部死黑，右=高光过曝）"></div>
+
+          <div id="meterMeta" class="meter-meta" data-i18n="meterMetaDefault">
+            尚未测光。点击下方按钮，程序将自动分析高光溢出、暗部死黑并判断曝光是否正常。
+          </div>
+
+          <div class="controls-row" style="margin-top:10px;">
+            <label>
+              <span data-i18n="meterMethodLbl">测光方式</span>
+              <select id="meterMethodSelect">
+                <option value="liveview" data-i18n="meterMethodLiveview">LiveView 实时取景（推荐）</option>
+                <option value="test_shot" data-i18n="meterMethodTestShot">RAW 试拍闭环</option>
+              </select>
+            </label>
+            <label>
+              <span data-i18n="meterPriorityLbl">优先调整</span>
+              <select id="meterPrioritySelect">
+                <option value="shutterspeed" data-i18n="meterPriorityShutter">快门速度（推荐）</option>
+                <option value="iso" data-i18n="meterPriorityIso">ISO 感光度</option>
+                <option value="fnumber" data-i18n="meterPriorityFnumber">光圈 F-Number</option>
+              </select>
+            </label>
+            <label>
+              <input type="checkbox" id="meterAutoApplyCheck" checked />
+              <span data-i18n="meterAutoApplyLbl">不正常时自动调参复核</span>
+            </label>
+          </div>
+
+          <div class="btn-row" style="margin-bottom:0;">
+            <button id="meterBtn" class="secondary" onclick="runAutoMeter()" data-i18n="meterBtn">立即自动测光检验</button>
+            <button id="autoCancelBtn" class="danger" onclick="cancelAutoPilot()" disabled data-i18n="cancelTaskBtn">⏹ 取消任务</button>
+          </div>
+          <div id="autoProgressText" style="margin-top:8px;font-size:12px;color:#fda4af;"></div>
+        </div>
+
+        <!-- Right: Camera/Lens + Sliders + Square One-Click Scenes -->
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="card">
+            <h2><span id="camPanelTitle" data-i18n="camPanelTitle">相机参数控制面板</span></h2>
+
+            <div class="gear-row">
+              <div class="gear-field">
+                <label for="cameraModelSelect" data-i18n="camModelLbl">索尼相机型号</label>
+                <select id="cameraModelSelect" onchange="onGearChanged()"></select>
+              </div>
+              <div class="gear-field">
+                <label for="lensModelSelect" data-i18n="lensModelLbl">镜头型号（索尼 / 适马）</label>
+                <select id="lensModelSelect" onchange="onGearChanged()"></select>
+              </div>
+            </div>
+            <div class="gear-summary">
+              <span id="gearSpecSummary">原生 ISO 100–51200 · 光圈 f/2.8–f/22 · 快门 1/8000–30"</span>
+              <label style="cursor:pointer;display:inline-flex;align-items:center;gap:4px;">
+                <input type="checkbox" id="extIsoCheck" onchange="onGearChanged()" /> <span data-i18n="extIsoLbl">包含扩展 ISO</span>
+              </label>
+            </div>
+            <div id="camParamHint" style="font-size:11px;color:var(--muted);margin-bottom:8px;" data-i18n="camParamHintDefault">
+              点击「读取相机参数」同步实机数值；未读取前滑块显示所选机身/镜头理论范围。
+            </div>
+
+            <div class="slider-list">
+              <div class="slider-row">
+                <div class="slider-top">
+                  <span class="s-name" data-i18n="sliderIsoLbl">ISO 感光度</span>
+                  <span id="valIso" class="val-badge">400</span>
+                </div>
+                <div class="slider-track">
+                  <button class="step-btn" id="decIso" onclick="stepSlider('iso', -1)">−</button>
+                  <input type="range" id="sliderIso" min="0" max="10" value="0" oninput="onSliderInput('iso')" />
+                  <button class="step-btn" id="incIso" onclick="stepSlider('iso', 1)">+</button>
+                </div>
+                <div class="slider-ends"><span id="minIso">100</span><span id="maxIso">51200</span></div>
+              </div>
+
+              <div class="slider-row">
+                <div class="slider-top">
+                  <span class="s-name" data-i18n="sliderFnumberLbl">光圈 F-Number</span>
+                  <span id="valFnumber" class="val-badge">f/2.8</span>
+                </div>
+                <div class="slider-track">
+                  <button class="step-btn" id="decFnumber" onclick="stepSlider('fnumber', -1)">−</button>
+                  <input type="range" id="sliderFnumber" min="0" max="10" value="0" oninput="onSliderInput('fnumber')" />
+                  <button class="step-btn" id="incFnumber" onclick="stepSlider('fnumber', 1)">+</button>
+                </div>
+                <div class="slider-ends"><span id="minFnumber">f/2.8</span><span id="maxFnumber">f/22</span></div>
+              </div>
+
+              <div class="slider-row">
+                <div class="slider-top">
+                  <span class="s-name" data-i18n="sliderShutterLbl">快门速度 Shutter</span>
+                  <span id="valShutter" class="val-badge">1/125</span>
+                </div>
+                <div class="slider-track">
+                  <button class="step-btn" id="decShutter" onclick="stepSlider('shutterspeed', -1)">−</button>
+                  <input type="range" id="sliderShutter" min="0" max="10" value="0" oninput="onSliderInput('shutterspeed')" />
+                  <button class="step-btn" id="incShutter" onclick="stepSlider('shutterspeed', 1)">+</button>
+                </div>
+                <div class="slider-ends"><span id="minShutter">1/8000</span><span id="maxShutter">30"</span></div>
+              </div>
+
+              <div class="slider-row" id="evSliderRow" style="display:none;">
+                <div class="slider-top">
+                  <span class="s-name" data-i18n="sliderEvLbl">曝光补偿 EV Comp</span>
+                  <span id="valEv" class="val-badge">0.0</span>
+                </div>
+                <div class="slider-track">
+                  <button class="step-btn" id="decEv" onclick="stepSlider('exposurecompensation', -1)" disabled>−</button>
+                  <input type="range" id="sliderEv" min="0" max="0" value="0" oninput="onSliderInput('exposurecompensation')" disabled />
+                  <button class="step-btn" id="incEv" onclick="stepSlider('exposurecompensation', 1)" disabled>+</button>
+                </div>
+                <div class="slider-ends"><span id="minEv">--</span><span id="maxEv">--</span></div>
+              </div>
+            </div>
+
+            <div class="cam-btn-row">
+              <button id="readCamBtn" class="secondary" onclick="loadCameraSettings()" data-i18n="readBtn">读取相机参数</button>
+              <button id="applyCamBtn" class="primary" onclick="applyCameraSettings()" data-i18n="applyBtn">修改到相机</button>
+            </div>
+            <div id="camApplyMsg" style="font-size:12px;color:var(--tip-strong);margin-top:6px;"></div>
+          </div>
+
+          <!-- One-Click Square Scene Presets -->
+          <div class="card">
+            <h2 data-i18n="scenePanelTitle">一键场景拍摄并合成</h2>
+            <div id="sceneGrid" class="square-grid scenes"></div>
+            <div class="scene-custom">
+              <label><span data-i18n="sceneFramesLbl">张数</span> <input type="number" id="autoFrames" min="2" max="120" value="3" /></label>
+              <label id="autoEvWrap"><span data-i18n="sceneEvStepLbl">EV步进</span> <input type="number" id="autoEvStep" min="0.3" max="3.0" step="0.5" value="2.0" /></label>
+              <label><span data-i18n="sceneIntervalLbl">间隔(秒)</span> <input type="number" id="autoInterval" min="0.3" max="60" step="0.5" value="0.5" /></label>
+              <label><input type="checkbox" id="sceneAutoMeterCheck" checked /> <span data-i18n="sceneAutoMeterLbl">拍前先自动测光</span></label>
+            </div>
+            <button id="startSceneBtn" class="primary" style="width:100%;" onclick="startAutoScene()" data-i18n="autoShootBtn">一键自动拍摄并合成</button>
+          </div>
+        </div>
+      </div>
+    </section>
+    </div><!-- /#tabStage -->
+
+    <!-- ==================== SHARED GALLERY ==================== -->
+    <div class="card gallery">
+      <h2>
+        <span id="galleryTitle" data-i18n="galleryTitle">已完成成片「16-bit 无损 TIFF + 直出 JPEG」</span>
+        <span id="outDirHint" style="font-size:11px;color:var(--muted);font-weight:400;"></span>
+      </h2>
+      <div id="galleryGrid" class="gallery-grid">
+        <div style="color:var(--muted);font-size:13px;" data-i18n="galleryEmpty">还没有成片，拍完一组后将自动出现在这里。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SIDE FLOATING HELP (?) & SETTINGS (⚙) ==================== -->
+  <button id="helpToggleBtn" data-i18n-title="helpBtnTitle" title="当前板块使用说明" onclick="toggleHelpDrawer()">?</button>
+  <button id="settingsToggleBtn" data-i18n-title="settingsBtnTitle" title="设置（语言 / 主题 / 手机访问网址）" onclick="toggleSettingsDrawer()">⚙</button>
+
+  <aside id="helpDrawer" class="radial-panel" aria-label="Help Guide">
+    <div class="drawer-head">
+      <h3 id="helpDrawerTitle" data-i18n="helpTitle">❓ 当前板块使用指南</h3>
+      <button class="drawer-close" onclick="toggleHelpDrawer()" data-i18n="closeBtn">关闭 ✕</button>
+    </div>
+    <div id="helpBody"></div>
+  </aside>
+
+  <aside id="settingsDrawer" class="radial-panel" aria-label="Settings">
+    <div class="drawer-head">
+      <h3 id="settingsDrawerTitle" data-i18n="settingsTitle">⚙ 偏好设置</h3>
+      <button class="drawer-close" onclick="toggleSettingsDrawer()" data-i18n="closeBtn">关闭 ✕</button>
+    </div>
+
+    <div class="help-card">
+      <h4 id="setLangTitle" data-i18n="setLang">🌐 界面语言 / Language</h4>
+      <div class="lang-switch">
+        <button id="langBtnZh" class="set-theme-btn active" onclick="setLanguage('zh')">🇨🇳 简体中文</button>
+        <button id="langBtnEn" class="set-theme-btn" onclick="setLanguage('en')">🇺🇸 English</button>
+      </div>
+    </div>
+
+    <div class="help-card">
+      <h4 id="setThemeTitle" data-i18n="setTheme">🎨 主题换肤</h4>
+      <div class="set-theme-grid">
+        <button class="set-theme-btn active" data-skin="c01_crimson_noir" onclick="selectUserTheme('c01_crimson_noir', this, event)">
+          <span class="swatch" style="background:#E61A23;"></span><span data-i18n="skinCrimsonNoir">暗夜绯红</span>
+        </button>
+        <button class="set-theme-btn" data-skin="c02_neon_magenta" onclick="selectUserTheme('c02_neon_magenta', this, event)">
+          <span class="swatch" style="background:#E6397C;"></span><span data-i18n="skinNeonMagenta">霓虹玫影</span>
+        </button>
+        <button class="set-theme-btn" data-skin="c05_mint_sunset" onclick="selectUserTheme('c05_mint_sunset', this, event)">
+          <span class="swatch" style="background:#FF6F2C;box-shadow:inset 0 0 0 3px #0F2326;"></span><span data-i18n="skinMintSunset">薄荷落日</span>
+        </button>
+        <button class="set-theme-btn" data-skin="c06_sakura_rouge" onclick="selectUserTheme('c06_sakura_rouge', this, event)">
+          <span class="swatch" style="background:#E72D48;box-shadow:inset 0 0 0 3px #F1DDDF;"></span><span data-i18n="skinSakuraRouge">樱花绯红</span>
+        </button>
+        <button class="set-theme-btn" data-skin="c10_porcelain_navy" onclick="selectUserTheme('c10_porcelain_navy', this, event)">
+          <span class="swatch" style="background:#043253;box-shadow:inset 0 0 0 3px #FFFFFF;"></span><span data-i18n="skinPorcelainNavy">深海瓷白</span>
+        </button>
+        <button class="set-theme-btn" data-skin="c12_violet_amber" onclick="selectUserTheme('c12_violet_amber', this, event)">
+          <span class="swatch" style="background:#FFC209;box-shadow:inset 0 0 0 3px #7953B1;"></span><span data-i18n="skinVioletAmber">紫金波普</span>
+        </button>
+        <button class="set-theme-btn" data-skin="c13_oxford_classic" onclick="selectUserTheme('c13_oxford_classic', this, event)">
+          <span class="swatch" style="background:#AA2B3A;box-shadow:inset 0 0 0 3px #28314E;"></span><span data-i18n="skinOxfordClassic">英伦学院</span>
+        </button>
+        <button class="set-theme-btn" data-skin="c16_velvet_wine" onclick="selectUserTheme('c16_velvet_wine', this, event)">
+          <span class="swatch" style="background:#125988;box-shadow:inset 0 0 0 3px #340808;"></span><span data-i18n="skinVelvetWine">丝绒红酒</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="help-card">
+      <h4 id="setLanTitle" data-i18n="setLan">📱 手机同局域网访问网址</h4>
+      <div id="lanStatusDesc" style="font-size:11px;color:var(--muted);" data-i18n="lanDesc">
+        手机连接同一 Wi-Fi 后，用浏览器打开下方地址即可远程看图、控参、保存成片到相册：
+      </div>
+      <div class="lan-box">
+        <input type="text" id="lanUrlInput" value="正在获取局域网 IP..." readonly />
+        <button class="drawer-close" style="background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:700;padding:7px 10px;" onclick="copyLanUrl()" data-i18n="copyBtn">📋 复制</button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:6px;">
+        <span id="lanCopyTip" style="font-size:11px;color:#22c55e;"></span>
+        <button class="drawer-close" onclick="detectLanIp()" data-i18n="refreshIpBtn">🔄 重新获取 IP</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Wide Horizontal Projection Comparison Panel (Breaks Out Beyond ?) -->
+  <div id="projCompareBackdrop" onclick="closeProjComparePanel(event)"></div>
+  <section id="projComparePanel" class="radial-panel" aria-label="Panorama Projection Comparison">
+    <div class="drawer-head" style="margin-bottom:6px;">
+      <h3 style="margin:0;font-size:16px;" data-i18n="projModalTitle">🗺️ 全景投影模式横向对比（点击卡片可直接选用）</h3>
+      <button class="drawer-close" onclick="closeProjComparePanel(event)" data-i18n="projModalClose">返回 ? ✕</button>
+    </div>
+    <div style="font-size:12px;color:var(--muted);" data-i18n="projModalSub">
+      同一组摇拍照片可在不重拍的情况下实时切换展开方式；点击空白遮罩仅返回上一级「?」帮助抽屉。
+    </div>
+    <div id="projCompareGrid" class="proj-compare-grid"></div>
+  </section>
+
+  <script>
+    /* ================================================================
+       0. COMPLETE BILINGUAL I18N DICTIONARY (ZH / EN)
+    ================================================================ */
+    const I18N = {
+      zh: {
+        pageTitle: "FieldLab · 荒野暗房",
+        brandTitle: "FieldLab · 荒野暗房",
+        brandSub: "边拍 · 边存卡 · 边对齐预处理 · 自动输出 16-bit 无损 TIFF + 直出 JPEG",
+        connecting: "正在连接...",
+        ready: "就绪",
+        disconnected: "与本地服务断开",
+        autopilotActive: "AutoPilot 控制中: {task}",
+
+        tabManualTitle: "FieldLab · 手动版",
+        tabManualSub: "机身手动按快门，后台接收合成",
+        tabAutoTitle: "AutoPilot · 自动版",
+        tabAutoSub: "网页改相机参数 · 实时取景自动测光 · 一键拍摄合成",
+
+        manualWarnStrip: "⏱ <strong>间隔拍摄提醒：</strong>连拍或间隔拍摄时，建议单张快门间隔<strong>大于照片传输时间（至少 &gt; 1 秒，推荐 1.5–2 秒）</strong>，避免相机缓存堆积或在极端传输间隙漏帧。",
+        livePreviewTitle: "实时合成预览",
+        statusIdleShort: "待命中",
+        statusIdle: "待命中（等待快门）",
+        statusReceiving: "边拍边预处理中 ({mode})",
+        statusFinalizing: "正在输出 16-bit TIFF + JPEG...",
+        statusCompleted: "最近一组已合成完成 ✅",
+        statusError: "出现错误",
+        statusRunning: "执行中...",
+        previewEmptyHtml: "等待第一张照片传入...<br /><span style=\"font-size:12px;opacity:0.75;\">（调好参数后直接按机身快门，每拍一张即在此实时更新合成效果）</span>",
+        statFramesLbl: "本组已合成张数",
+        statQueueLbl: "后台待处理队列",
+        statCountdownLbl: "自动成片倒计时",
+        frameLogEmpty: "等待拍摄日志...",
+        frameLogAlign: "对齐",
+
+        modePanelTitle: "合成模式与控制",
+        modeMeanTitle: "🌊 均值慢门 / 降噪",
+        modeMeanDesc: "模拟 ND 滤镜拉丝水流/流云",
+        modeHdrTitle: "🌅 大光比 HDR 合成",
+        modeHdrDesc: "物理线性合并，日落逆光无黑圈",
+        modeMaxTitle: "✨ 星轨 / 车轨变亮",
+        modeMaxDesc: "最大值叠加，逐张生长光轨",
+        modeMedianTitle: "🚶 中位数去路人",
+        modeMedianDesc: "自动擦除景区移动人群",
+        modeDoubleTitle: "🎨 二次 / 多重曝光融合",
+        modeDoubleDesc: "拍摄 2 次或多次创意叠合",
+        modePanoTitle: "🏞️ 全景接片合成（不成熟）",
+        modePanoDesc: "多张自动无缝拼接 + 裁黑边",
+
+        doubleBlendLabel: "二次曝光融合方式：",
+        blendScreenTitle: "滤色 Screen",
+        blendScreenDesc: "胶片经典重曝<br />暗剪影填满光斑",
+        blendScreenTag: "推荐 · 稍欠曝",
+        blendAvgTitle: "透明叠化 Average",
+        blendAvgDesc: "50% 梦幻叠加<br />适合分身/转场",
+        blendAvgTag: "百搭 · 正常曝光",
+        blendMulTitle: "正片叠底 Multiply",
+        blendMulDesc: "白底版画剪影<br />白处透出纹理",
+        blendMulTag: "白底 · 稍提亮",
+
+        panoProjLabel: "全景投影方式（可拍完后随时切换实时预览）：",
+        panoProjLiveFmt: "视角 ~{fov}° · {proj}",
+        projAutoTitle: "智能推荐 Auto",
+        projAutoDesc: "按视角自动切换<br />省心抑制畸变",
+        projAutoTag: "默认 · 推荐",
+        projPaniniTitle: "帕尼尼 Panini",
+        projPaniniDesc: "竖线笔直不弯<br />边缘拉伸极小",
+        projPaniniTag: "建筑 / 超广首选",
+        projRectTitle: "透视 Rectilinear",
+        projRectDesc: "横竖直线全直<br />真实广角镜头感",
+        projRectTag: "≤110° 建筑室内",
+        projCylTitle: "圆柱 Cylindrical",
+        projCylDesc: "竖线笔直<br />无极水平横摇",
+        projCylTag: "宽广风光 / 360°",
+        projEquiTitle: "球面 Equirect",
+        projEquiDesc: "天地视野均衡<br />360°×180° 标准",
+        projEquiTag: "多排 / 大俯仰",
+        projStereoTitle: "球极 Stereographic",
+        projStereoDesc: "保形不拉扁<br />戏剧广角张力",
+        projStereoTag: "超大视角 / 创意",
+
+        alignCheckLbl: "自动透视微抖对齐",
+        idleTimeoutLbl: "空闲自动成片",
+        unitSec: "秒",
+        finishBtn: "完成本组并立刻成片",
+        discardBtn: "丢弃",
+        rawTipHtml: "<strong>RAW 建议：</strong>日常推荐压缩 RAW；星空/星轨建议未压缩 RAW。点击左下角 <strong>?</strong> 查看当前模式详细指南。",
+
+        importTitle: "本地照片文件夹批量导入合成",
+        importFolderPlaceholder: "输入或选择本地照片目录路径，例如 /Users/.../旅行照片",
+        pickFolderBtn: "📁 选择文件夹",
+        scanFolderBtn: "🔍 扫描统计",
+        startImportBtn: "按当前模式导入合成",
+        importRecursiveLbl: "包含子文件夹",
+        importSummaryDefault: "零拷贝原地流式读取：均值 / 星轨 / 二次曝光为 O(1) 恒定内存，可放心处理大批 .ARW。",
+        importPicking: "正在打开系统文件夹选择窗口...",
+        importPickFallback: "请直接手动输入或粘贴本地目录路径",
+        importNeedFolder: "⚠️ 请先输入或选择一个本地照片目录",
+        importNeedFolderAlert: "请先选择或输入本地照片文件夹路径",
+        importScanning: "正在扫描文件夹...",
+        importScanFailed: "扫描失败",
+        importScanResult: "✅ 找到 {count} 张照片（共 {size}，预估耗时约 {min} 分钟）",
+        importFailed: "导入失败",
+
+        autoWarnStrip: "🤖 <strong>自动控参提示：</strong>远程修改快门/光圈或执行自动包围 HDR 时，请将相机顶部拨盘转至 <strong>M 档</strong>（或 A 档）。操作自动版时程序会自动协调 USB 控制权，结束后自动恢复手动监听。",
+        liveviewPanelTitle: "实时取景 & 自动测光诊断",
+        liveviewEmptyHtml: "点击下方「立即自动测光检验」<br /><span style=\"font-size:12px;opacity:0.75;\">直接抓取相机取景器画面（零快门损耗）并分析直方图与 HDR 档位</span>",
+        histTitle: "亮度直方图（左=暗部死黑，右=高光过曝）",
+        histEmpty: "亮度直方图待测光后显示",
+        meterMetaDefault: "尚未测光。点击下方按钮，程序将自动分析高光溢出、暗部死黑并判断曝光是否正常。",
+        meterVerdictPrefix: "诊断结果：",
+        meterStatsLine: "中位亮度 {med}% · 高光溢出 {hi}% · 暗部死黑 {lo}% · 估计动态范围 {dr} 档",
+        meterHdrPrefix: "HDR 建议：",
+        meterMethodLbl: "测光方式",
+        meterMethodLiveview: "LiveView 实时取景（推荐）",
+        meterMethodTestShot: "RAW 试拍闭环",
+        meterPriorityLbl: "优先调整",
+        meterPriorityShutter: "快门速度（推荐）",
+        meterPriorityIso: "ISO 感光度",
+        meterPriorityFnumber: "光圈 F-Number",
+        meterAutoApplyLbl: "不正常时自动调参复核",
+        meterBtn: "立即自动测光检验",
+        cancelTaskBtn: "⏹ 取消任务",
+        meterStartFail: "无法启动测光",
+        sceneStartFail: "启动场景失败",
+
+        camPanelTitle: "相机参数控制面板",
+        camModelLbl: "索尼相机型号",
+        lensModelLbl: "镜头型号（索尼 / 适马）",
+        lensBrandSony: "Sony 索尼原厂 E 卡口",
+        lensBrandSigma: "Sigma 适马 E 卡口 (Art / Contemporary / Sports)",
+        extIsoLbl: "包含扩展 ISO",
+        gearSummaryFmt: "{isoKind} ISO {loIso}–{hiIso} · 光圈 f/{fMin}–f/{fMax} · 快门 {sFast}–{sSlow}\"",
+        isoKindNative: "原生",
+        isoKindExt: "含扩展",
+        camParamHintDefault: "点击「读取相机参数」同步实机数值；未读取前滑块显示所选机身/镜头理论范围。",
+        camReading: "正在通过 USB 读取相机参数（约 1–2 秒）...",
+        camReadFail: "读取失败",
+        camReadReqFail: "⚠️ 读取相机参数请求失败",
+        camSynced: "✅ 已同步实机参数 {mode} · 拖动滑块后点「修改到相机」",
+        camBodyMode: "（当前机身档位：{mode}）",
+        camReadOnly: "(只读)",
+        camNeedReadFirst: "请先点击「读取相机参数」连接实机",
+        camNoChanges: "参数未改动，无需写入",
+        camWriting: "正在写入改动项 ({keys})...",
+        sliderIsoLbl: "ISO 感光度",
+        sliderFnumberLbl: "光圈 F-Number",
+        sliderShutterLbl: "快门速度 Shutter",
+        sliderEvLbl: "曝光补偿 EV Comp",
+        readBtn: "读取相机参数",
+        applyBtn: "修改到相机",
+
+        scenePanelTitle: "一键场景拍摄并合成",
+        sceneFramesLbl: "张数",
+        sceneEvStepLbl: "EV步进",
+        sceneIntervalLbl: "间隔(秒)",
+        sceneAutoMeterLbl: "拍前先自动测光",
+        autoShootBtn: "一键自动拍摄并合成",
+
+        galleryTitle: "已完成成片「16-bit 无损 TIFF + 直出 JPEG」",
+        galleryEmpty: "还没有成片，拍完一组后将自动出现在这里。",
+        galleryFrames: "{n} 张",
+        dlJpgBtn: "⬇ 直出 JPEG",
+        dlTifBtn: "⬇ 16-bit TIFF",
+        renameBtn: "✏️ 重命名",
+        deleteBtn: "🗑 删除",
+
+        confirmDiscard: "确定丢弃当前未完成的这一组照片吗？（原片仍在相机卡里）",
+        promptRename: "输入新的名称（将同步修改本地 .tiff 和 .jpg 文件名）：",
+        renameFailed: "重命名失败：",
+        confirmDelete: "确定删除成片「{id}」吗？\n这会同步删除本地目录中对应的 .tiff 和 .jpg 文件（相机卡里的原始 RAW 不受影响）。",
+        deleteFailed: "删除失败：",
+        unknownErr: "未知错误",
+
+        helpBtnTitle: "当前板块使用说明",
+        settingsBtnTitle: "设置（语言 / 主题 / 手机访问网址）",
+        helpTitle: "❓ 当前板块使用指南",
+        settingsTitle: "⚙ 偏好设置",
+        closeBtn: "关闭 ✕",
+        setLang: "🌐 界面语言 / Language",
+        setTheme: "🎨 主题换肤",
+        skinCrimsonNoir: "暗夜绯红",
+        skinNeonMagenta: "霓虹玫影",
+        skinMintSunset: "薄荷落日",
+        skinSakuraRouge: "樱花绯红",
+        skinPorcelainNavy: "深海瓷白",
+        skinVioletAmber: "紫金波普",
+        skinOxfordClassic: "英伦学院",
+        skinVelvetWine: "丝绒红酒",
+        projModalTitle: "🗺️ 全景投影模式横向对比（点击卡片可直接选用）",
+        projModalClose: "返回 ? ✕",
+        projModalSub: "同一组摇拍照片可在不重拍的情况下实时切换展开方式；点击空白遮罩仅返回上一级「?」帮助抽屉。",
+        setLan: "📱 手机同局域网访问网址",
+        lanDesc: "手机连接同一 Wi-Fi 后，用浏览器打开下方地址即可远程看图、控参、保存成片到相册：",
+        lanLoading: "正在获取局域网 IP...",
+        copyBtn: "📋 复制",
+        refreshIpBtn: "🔄 重新获取 IP",
+        lanActiveIp: "已获取本机局域网 IP：{ip}",
+        lanCopied: "✅ 已复制手机访问网址！",
+        lanSelected: "已选中网址，按 Cmd+C 复制",
+
+        modeLabels: {
+          mean: "均值慢门 / 降噪",
+          hdr: "大光比 HDR 合成",
+          max: "星轨 / 车轨变亮",
+          median: "中位数去路人",
+          double: "二次 / 多重曝光",
+          panorama: "全景接片合成"
+        }
+      },
+      en: {
+        pageTitle: "FieldLab · Sony Landscape Darkroom",
+        brandTitle: "FieldLab · Sony Landscape Darkroom",
+        brandSub: "Shoot · Save to SD · Align & Stack On-the-Fly · Export 16-bit TIFF + Ready JPEG",
+        connecting: "Connecting...",
+        ready: "Ready",
+        disconnected: "Disconnected from local server",
+        autopilotActive: "AutoPilot Running: {task}",
+
+        tabManualTitle: "FieldLab · Manual",
+        tabManualSub: "Press camera shutter, auto-ingest & synthesize",
+        tabAutoTitle: "AutoPilot · Auto",
+        tabAutoSub: "Remote settings · LiveView auto-meter · One-click shoot",
+
+        manualWarnStrip: "⏱ <strong>Interval Reminder:</strong> When shooting bursts or intervals, keep the shutter interval <strong>longer than transfer time (at least &gt; 1s, recommended 1.5–2s)</strong> to avoid camera buffer buildup or dropped frames.",
+        livePreviewTitle: "Live Composite Preview",
+        statusIdleShort: "Idle",
+        statusIdle: "Idle (Waiting for shutter)",
+        statusReceiving: "Stacking live ({mode})",
+        statusFinalizing: "Exporting 16-bit TIFF + JPEG...",
+        statusCompleted: "Last stack completed ✅",
+        statusError: "Error",
+        statusRunning: "Running...",
+        previewEmptyHtml: "Waiting for the first frame...<br /><span style=\"font-size:12px;opacity:0.75;\">(Set your exposure and press the camera shutter; preview updates live with every shot)</span>",
+        statFramesLbl: "Frames Stacked",
+        statQueueLbl: "Pending Queue",
+        statCountdownLbl: "Auto-Export Timer",
+        frameLogEmpty: "Waiting for frame logs...",
+        frameLogAlign: "Align",
+
+        modePanelTitle: "Synthesis Mode & Controls",
+        modeMeanTitle: "🌊 Mean Slow-Shutter / Denoise",
+        modeMeanDesc: "Simulate ND filter silky water & clouds",
+        modeHdrTitle: "🌅 High-DR HDR Merge",
+        modeHdrDesc: "Linear radiance merge, zero sunset halos",
+        modeMaxTitle: "✨ Star / Light Trails (Max)",
+        modeMaxDesc: "Lighten stack, grows trails frame by frame",
+        modeMedianTitle: "🚶 Median Crowd Removal",
+        modeMedianDesc: "Automatically erase moving tourists",
+        modeDoubleTitle: "🎨 Double / Multiple Exposure",
+        modeDoubleDesc: "Creatively blend 2+ frames",
+        modePanoTitle: "🏞️ Panorama Stitch (Beta)",
+        modePanoDesc: "Seamless wide stitch + auto-crop",
+
+        doubleBlendLabel: "Double Exposure Blend Mode:",
+        blendScreenTitle: "Screen",
+        blendScreenDesc: "Classic film blend<br />Fills darks with light",
+        blendScreenTag: "Recommended · -EV",
+        blendAvgTitle: "Average",
+        blendAvgDesc: "Soft 50/50 dissolve<br />Great for clones",
+        blendAvgTag: "Versatile · Normal EV",
+        blendMulTitle: "Multiply",
+        blendMulDesc: "Print silhouette<br />Textures fill whites",
+        blendMulTag: "Bright BG · +EV",
+
+        panoProjLabel: "Panorama Projection (switch live anytime):",
+        panoProjLiveFmt: "FOV ~{fov}° · {proj}",
+        projAutoTitle: "Auto Smart",
+        projAutoDesc: "Picks by FOV<br />Best distortion fix",
+        projAutoTag: "Default · Smart",
+        projPaniniTitle: "Panini",
+        projPaniniDesc: "Verticals straight<br />Minimal edge stretch",
+        projPaniniTag: "Best Architecture",
+        projRectTitle: "Rectilinear",
+        projRectDesc: "All lines straight<br />True wide-angle look",
+        projRectTag: "≤110° Interiors",
+        projCylTitle: "Cylindrical",
+        projCylDesc: "Verticals straight<br />Endless horizontal pan",
+        projCylTag: "Wide Vista / 360°",
+        projEquiTitle: "Equirectangular",
+        projEquiDesc: "Balanced sky & ground<br />Standard 360×180",
+        projEquiTag: "Multi-Row / Tall",
+        projStereoTitle: "Stereographic",
+        projStereoDesc: "Conformal shapes<br />Dramatic wide feel",
+        projStereoTag: "Ultra-Wide / Creative",
+
+        alignCheckLbl: "Auto Perspective Alignment",
+        idleTimeoutLbl: "Auto-Export Idle",
+        unitSec: "s",
+        finishBtn: "Finish & Export Now",
+        discardBtn: "Discard",
+        rawTipHtml: "<strong>RAW Tip:</strong> Compressed RAW is ideal for daily shoots; use Uncompressed RAW for stars/trails. Click <strong>?</strong> at bottom-left for a detailed guide.",
+
+        importTitle: "Batch Import Local Photo Folder",
+        importFolderPlaceholder: "Enter or browse a local photo folder, e.g. /Users/.../TripPhotos",
+        pickFolderBtn: "📁 Browse Folder",
+        scanFolderBtn: "🔍 Scan Folder",
+        startImportBtn: "Import & Stack in Current Mode",
+        importRecursiveLbl: "Include Subfolders",
+        importSummaryDefault: "Zero-copy in-place streaming: Mean / Max / Double run in O(1) constant RAM for large .ARW batches.",
+        importPicking: "Opening folder picker dialog...",
+        importPickFallback: "Please enter or paste the local folder path manually",
+        importNeedFolder: "⚠️ Please enter or pick a local photo folder first",
+        importNeedFolderAlert: "Please select or enter a local photo folder path first",
+        importScanning: "Scanning folder...",
+        importScanFailed: "Scan failed",
+        importScanResult: "✅ Found {count} photos ({size} total, est. ~{min} min)",
+        importFailed: "Import failed",
+
+        autoWarnStrip: "🤖 <strong>Remote Control Tip:</strong> Switch your camera mode dial to <strong>M</strong> (or A) for remote shutter/aperture control and HDR bracketing. USB control is coordinated automatically and returns to manual listening when finished.",
+        liveviewPanelTitle: "LiveView & Auto-Metering",
+        liveviewEmptyHtml: "Click \"Run Auto-Meter Check\" below<br /><span style=\"font-size:12px;opacity:0.75;\">Grabs camera viewfinder (zero shutter wear) to analyze histogram &amp; HDR bracket plan</span>",
+        histTitle: "Luminance Histogram (Left = crushed blacks, Right = blown highlights)",
+        histEmpty: "Luminance histogram will appear after metering",
+        meterMetaDefault: "Not metered yet. Click below to analyze highlight clipping, shadow crush, and exposure accuracy.",
+        meterVerdictPrefix: "Diagnosis: ",
+        meterStatsLine: "Median Lum {med}% · Highlights Clipped {hi}% · Shadows Crushed {lo}% · Est. DR {dr} EV",
+        meterHdrPrefix: "HDR Advice: ",
+        meterMethodLbl: "Metering",
+        meterMethodLiveview: "LiveView Preview (Recommended)",
+        meterMethodTestShot: "RAW Test Shot Loop",
+        meterPriorityLbl: "Priority",
+        meterPriorityShutter: "Shutter Speed (Recommended)",
+        meterPriorityIso: "ISO Sensitivity",
+        meterPriorityFnumber: "Aperture (F-Number)",
+        meterAutoApplyLbl: "Auto-adjust & re-verify if off",
+        meterBtn: "Run Auto-Meter Check",
+        cancelTaskBtn: "⏹ Cancel",
+        meterStartFail: "Unable to start auto-metering",
+        sceneStartFail: "Unable to start scene capture",
+
+        camPanelTitle: "Camera Parameter Control",
+        camModelLbl: "Sony Camera Body",
+        lensModelLbl: "Lens Model (Sony / Sigma)",
+        lensBrandSony: "Sony Native E-Mount",
+        lensBrandSigma: "Sigma E-Mount (Art / Contemporary / Sports)",
+        extIsoLbl: "Include Extended ISO",
+        gearSummaryFmt: "{isoKind} ISO {loIso}–{hiIso} · Aperture f/{fMin}–f/{fMax} · Shutter {sFast}–{sSlow}\"",
+        isoKindNative: "Native",
+        isoKindExt: "Ext.",
+        camParamHintDefault: "Click \"Read Camera\" to sync live values; sliders show the selected gear's theoretical range beforehand.",
+        camReading: "Reading camera parameters over USB (~1–2s)...",
+        camReadFail: "Read failed",
+        camReadReqFail: "⚠️ Failed to request camera settings",
+        camSynced: "✅ Synced live camera settings {mode} · Drag sliders then click \"Apply to Camera\"",
+        camBodyMode: "(Body dial: {mode})",
+        camReadOnly: "(Read-only)",
+        camNeedReadFirst: "Please click \"Read Camera\" to connect first",
+        camNoChanges: "No parameter changes to apply",
+        camWriting: "Applying changes ({keys})...",
+        sliderIsoLbl: "ISO Sensitivity",
+        sliderFnumberLbl: "Aperture (F-Number)",
+        sliderShutterLbl: "Shutter Speed",
+        sliderEvLbl: "Exposure Comp (EV)",
+        readBtn: "Read Camera",
+        applyBtn: "Apply to Camera",
+
+        scenePanelTitle: "One-Click Scene Presets",
+        sceneFramesLbl: "Frames",
+        sceneEvStepLbl: "EV Step",
+        sceneIntervalLbl: "Interval (s)",
+        sceneAutoMeterLbl: "Auto-meter before shoot",
+        autoShootBtn: "Start Auto Shoot & Synthesize",
+
+        galleryTitle: "Completed Gallery (16-bit TIFF + JPEG)",
+        galleryEmpty: "No exports yet. Completed stacks will appear here automatically.",
+        galleryFrames: "{n} frames",
+        dlJpgBtn: "⬇ Export JPEG",
+        dlTifBtn: "⬇ 16-bit TIFF",
+        renameBtn: "✏️ Rename",
+        deleteBtn: "🗑 Delete",
+
+        confirmDiscard: "Discard the current unfinished stack? (Original RAWs remain safe on your SD card)",
+        promptRename: "Enter new name (renames both local .tiff and .jpg files):",
+        renameFailed: "Rename failed: ",
+        confirmDelete: "Delete \"{id}\"?\nThis permanently deletes the local .tiff and .jpg files (camera SD card RAWs are unaffected).",
+        deleteFailed: "Delete failed: ",
+        unknownErr: "Unknown error",
+
+        helpBtnTitle: "Contextual Help Guide",
+        settingsBtnTitle: "Settings (Language / Theme / Mobile LAN URL)",
+        helpTitle: "❓ Contextual Help Guide",
+        settingsTitle: "⚙ Settings",
+        closeBtn: "Close ✕",
+        setLang: "🌐 Language / 界面语言",
+        setTheme: "🎨 Theme Skins",
+        skinCrimsonNoir: "Crimson Noir",
+        skinNeonMagenta: "Neon Magenta",
+        skinMintSunset: "Mint Sunset",
+        skinSakuraRouge: "Sakura Rouge",
+        skinPorcelainNavy: "Porcelain Navy",
+        skinVioletAmber: "Violet Amber",
+        skinOxfordClassic: "Oxford Classic",
+        skinVelvetWine: "Velvet Wine",
+        projModalTitle: "🗺️ Panorama Projection Comparison (Click to Select)",
+        projModalClose: "Back to ? ✕",
+        projModalSub: "Switch projection live without reshooting; click backdrop to return one level to the ? guide.",
+        setLan: "📱 Mobile LAN Access URL",
+        lanDesc: "Connect your phone to the same Wi-Fi and open this URL to preview, control & save photos:",
+        lanLoading: "Detecting LAN IP...",
+        copyBtn: "📋 Copy",
+        refreshIpBtn: "🔄 Refresh IP",
+        lanActiveIp: "Active LAN IP: {ip}",
+        lanCopied: "✅ Copied mobile URL!",
+        lanSelected: "Selected URL — press Cmd+C",
+
+        modeLabels: {
+          mean: "Mean Slow-Shutter / Denoise",
+          hdr: "High-DR HDR Merge",
+          max: "Star / Light Trails",
+          median: "Median Crowd Removal",
+          double: "Double / Multiple Exposure",
+          panorama: "Panorama Stitch"
+        }
+      }
+    };
+
+    function t(key, vars = {}) {
+      const dict = I18N[currentLang] || I18N.zh;
+      let val = dict[key];
+      if (val === undefined) val = I18N.zh[key] ?? key;
+      if (typeof val !== "string") return val;
+      return val.replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? vars[k] : `{${k}}`));
+    }
+
+    /* ================================================================
+       1. STATE & CIRCULAR CLICK-POINT INK-FILL ANIMATION
+    ================================================================ */
+    let activeTab = "manual";
+    let currentActiveMode = "mean";
+    let currentDoubleBlend = "screen";
+    let currentPanoProj = "auto";
+    let currentLang = localStorage.getItem("ps_lang") || "zh";
+    let currentThemeName = localStorage.getItem("ps_theme") || "c01_crimson_noir";
+    let lastPreviewVersion = -1;
+    let lastLiveviewVersion = -1;
+    let lastGalleryKey = "";
+    let lastStatusSnapshot = null;
+    let lastLanIp = null;
+    let autoScenes = [];
+    let selectedSceneId = "sunset_hdr_3";
+    let countdownTargetMs = null;
+
+    let lastPointer = { x: null, y: null };
+    document.addEventListener("pointerdown", e => {
+      lastPointer = { x: e.clientX, y: e.clientY };
+    }, true);
+
+    function activateWithInkFill(el, siblings) {
+      if (!el) return;
+      siblings.forEach(s => { if (s !== el) s.classList.remove("active"); });
+      const rect = el.getBoundingClientRect();
+      let cx = rect.width / 2;
+      let cy = rect.height / 2;
+      if (lastPointer.x !== null && lastPointer.y !== null) {
+        const rx = lastPointer.x - rect.left;
+        const ry = lastPointer.y - rect.top;
+        if (rx >= -10 && rx <= rect.width + 10 && ry >= -10 && ry <= rect.height + 10) {
+          cx = Math.max(0, Math.min(rect.width, rx));
+          cy = Math.max(0, Math.min(rect.height, ry));
+        }
+      }
+      const radius = Math.ceil(Math.hypot(Math.max(cx, rect.width - cx), Math.max(cy, rect.height - cy)));
+      el.style.setProperty("--cx", `${cx.toFixed(1)}px`);
+      el.style.setProperty("--cy", `${cy.toFixed(1)}px`);
+      el.style.setProperty("--cr", `${radius}px`);
+      el.classList.remove("active");
+      el.classList.add("ink-reset");
+      el.offsetHeight;
+      el.classList.remove("ink-reset");
+      el.classList.add("active");
+    }
+
+    let tabSlideAnims = [];
+    let tabSlideToken = 0;
+
+    function switchTab(tab) {
+      if (tab === activeTab) {
+        renderContextualHelp();
+        return;
+      }
+      const prevTab = activeTab;
+      activeTab = tab;
+      const targetBtn = document.getElementById(tab === "manual" ? "tabBtnManual" : "tabBtnAuto");
+      activateWithInkFill(targetBtn, document.querySelectorAll("ul.module-nav button"));
+
+      const stage = document.getElementById("tabStage");
+      const outEl = document.getElementById(prevTab === "manual" ? "panelManual" : "panelAuto");
+      const inEl = document.getElementById(tab === "manual" ? "panelManual" : "panelAuto");
+
+      // Cancel any in-flight tab slide cleanly
+      tabSlideAnims.forEach(a => { try { a.cancel(); } catch {} });
+      tabSlideAnims = [];
+      const token = ++tabSlideToken;
+
+      const cs = getComputedStyle(document.documentElement);
+      const durationSec = parseFloat(cs.getPropertyValue("--tab-slide-duration")) || 1.20;
+      const durationMs = Math.round(durationSec * 1000);
+      const ease = cs.getPropertyValue("--tab-slide-ease").trim() || "cubic-bezier(0.25, 0.1, 0.25, 1)";
+      const minOp = 1 - 0.35;
+
+      // manual -> auto: dir = 1 (slide left); auto -> manual: dir = -1 (slide right)
+      const dir = (prevTab === "manual" && tab === "auto") ? 1 : -1;
+
+      // Measure start & end heights for smooth stage height transition
+      const startH = stage.getBoundingClientRect().height || outEl.offsetHeight;
+      outEl.classList.remove("active");
+      outEl.classList.add("sliding");
+      inEl.classList.add("sliding");
+      inEl.style.position = "relative";
+      inEl.style.width = "100%";
+      outEl.style.position = "absolute";
+      outEl.style.top = "0";
+      outEl.style.left = "0";
+      outEl.style.width = "100%";
+      const endH = inEl.offsetHeight;
+
+      stage.style.height = `${startH}px`;
+      stage.style.transition = `height ${durationMs}ms ${ease}`;
+      stage.offsetHeight; // force layout
+      stage.style.height = `${endH}px`;
+
+      const animOut = outEl.animate(
+        [
+          { transform: "translateX(0%)", opacity: 1 },
+          { transform: `translateX(${-dir * 100}%)`, opacity: minOp }
+        ],
+        { duration: durationMs, easing: ease, fill: "forwards" }
+      );
+      const animIn = inEl.animate(
+        [
+          { transform: `translateX(${dir * 100}%)`, opacity: minOp },
+          { transform: "translateX(0%)", opacity: 1 }
+        ],
+        { duration: durationMs, easing: ease, fill: "forwards" }
+      );
+      tabSlideAnims = [animOut, animIn];
+
+      animIn.onfinish = () => {
+        if (token !== tabSlideToken) return;
+        outEl.classList.remove("active", "sliding");
+        outEl.style.position = "";
+        outEl.style.top = "";
+        outEl.style.left = "";
+        outEl.style.width = "";
+        inEl.classList.add("active");
+        inEl.classList.remove("sliding");
+        inEl.style.position = "";
+        inEl.style.top = "";
+        inEl.style.left = "";
+        inEl.style.width = "";
+        stage.style.transition = "";
+        stage.style.height = "";
+        animOut.cancel();
+        animIn.cancel();
+        tabSlideAnims = [];
+      };
+
+      renderContextualHelp();
+    }
+
+    async function apiPost(url, data = {}) {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      return res.json();
+    }
+
+    async function setMode(mode, btnEl) {
+      currentActiveMode = mode;
+      if (btnEl) activateWithInkFill(btnEl, document.querySelectorAll(".mode-btn"));
+      document.getElementById("doubleBlendBox").style.display = mode === "double" ? "block" : "none";
+      document.getElementById("panoProjBox").style.display = mode === "panorama" ? "block" : "none";
+      renderContextualHelp();
+      await apiPost("/api/mode", { mode });
+      pollStatus();
+    }
+
+    async function selectDoubleBlend(blend, tileEl) {
+      currentDoubleBlend = blend;
+      if (tileEl) activateWithInkFill(tileEl, document.querySelectorAll("#doubleGrid .sq-tile"));
+      await apiPost("/api/settings", { double_blend_mode: blend });
+    }
+
+    async function selectPanoProj(proj, tileEl) {
+      currentPanoProj = proj;
+      if (tileEl) activateWithInkFill(tileEl, document.querySelectorAll("#panoProjGrid .sq-tile"));
+      renderProjCompareGrid();
+      await apiPost("/api/settings", { panorama_projection: proj });
+      pollStatus();
+    }
+
+    async function updateSettings() {
+      const align = document.getElementById("alignCheck").checked;
+      const timeout = parseFloat(document.getElementById("timeoutInput").value || "0");
+      await apiPost("/api/settings", {
+        align_enabled: align,
+        idle_timeout_sec: timeout,
+        double_blend_mode: currentDoubleBlend,
+        panorama_projection: currentPanoProj,
+      });
+    }
+
+    async function finalizeNow() {
+      await apiPost("/api/finalize");
+      pollStatus();
+    }
+
+    async function discardNow() {
+      if (!confirm(t("confirmDiscard"))) return;
+      await apiPost("/api/discard");
+      pollStatus();
+    }
+
+    async function renameItem(sessionId) {
+      const next = prompt(t("promptRename"), sessionId);
+      if (!next || next.trim() === sessionId) return;
+      const res = await apiPost("/api/gallery/rename", { session_id: sessionId, new_name: next.trim() });
+      if (!res.ok) alert(t("renameFailed") + (res.message || t("unknownErr")));
+      else { lastGalleryKey = ""; pollStatus(); }
+    }
+
+    async function deleteItem(sessionId) {
+      if (!confirm(t("confirmDelete", { id: sessionId }))) return;
+      const res = await apiPost("/api/gallery/delete", { session_id: sessionId });
+      if (!res.ok) alert(t("deleteFailed") + (res.message || t("unknownErr")));
+      else { lastGalleryKey = ""; pollStatus(); }
+    }
+
+    /* ================================================================
+       2. LOCAL FOLDER ZERO-COPY BATCH IMPORT
+    ================================================================ */
+    async function pickImportFolder() {
+      const sum = document.getElementById("importScanSummary");
+      sum.textContent = t("importPicking");
+      const res = await apiPost("/api/import/pick_folder");
+      if (res.ok && res.folder) {
+        document.getElementById("importFolderInput").value = res.folder;
+        scanImportFolder();
+      } else {
+        sum.textContent = res.error || t("importPickFallback");
+      }
+    }
+
+    async function scanImportFolder() {
+      const folder = document.getElementById("importFolderInput").value.trim();
+      const recursive = document.getElementById("importRecursiveCheck").checked;
+      const sum = document.getElementById("importScanSummary");
+      if (!folder) { sum.textContent = t("importNeedFolder"); return; }
+      sum.textContent = t("importScanning");
+      const res = await apiPost("/api/import/scan", { folder, recursive });
+      if (!res.ok) { sum.textContent = "⚠️ " + (res.error || t("importScanFailed")); return; }
+      const sizeStr = res.total_gb >= 1 ? `${res.total_gb} GB` : `${res.total_mb} MB`;
+      let msg = t("importScanResult", { count: res.count, size: sizeStr, min: res.est_minutes });
+      if (res.warnings && res.warnings.length) msg += " · ⚠️ " + res.warnings.join(" ");
+      sum.textContent = msg;
+    }
+
+    async function startImportFolder() {
+      const folder = document.getElementById("importFolderInput").value.trim();
+      const recursive = document.getElementById("importRecursiveCheck").checked;
+      const sum = document.getElementById("importScanSummary");
+      if (!folder) { alert(t("importNeedFolderAlert")); return; }
+      const res = await apiPost("/api/import/folder", {
+        folder,
+        recursive,
+        mode: currentActiveMode,
+        align_enabled: document.getElementById("alignCheck").checked,
+        double_blend_mode: currentDoubleBlend,
+        panorama_projection: currentPanoProj,
+      });
+      if (!res.ok) alert(res.message || t("importFailed"));
+      else { sum.textContent = "🚀 " + res.message; pollStatus(); }
+    }
+
+    /* ================================================================
+       3. SONY CAMERA & SONY/SIGMA LENS SPEC DATABASE + REAL GPHOTO SLIDERS
+    ================================================================ */
+    const FULL_ISO_STOPS = [
+      40, 50, 64, 80, 100, 125, 160, 200, 250, 320, 400, 500, 640, 800,
+      1000, 1250, 1600, 2000, 2500, 3200, 4000, 5000, 6400, 8000, 10000,
+      12800, 16000, 20000, 25600, 32000, 40000, 51200, 64000, 80000,
+      102400, 128000, 160000, 204800, 256000, 320000, 409600
+    ];
+    const FULL_F_STOPS = [
+      1.2, 1.4, 1.6, 1.8, 2.0, 2.2, 2.5, 2.8, 3.2, 3.5, 4.0, 4.5, 5.0,
+      5.6, 6.3, 7.1, 8.0, 9.0, 10, 11, 13, 14, 16, 18, 20, 22, 25, 29, 32
+    ];
+    const FULL_SHUTTER_STOPS = [
+      { label: "1/32000", sec: 1/32000 }, { label: "1/16000", sec: 1/16000 },
+      { label: "1/8000", sec: 1/8000 }, { label: "1/6400", sec: 1/6400 }, { label: "1/5000", sec: 1/5000 },
+      { label: "1/4000", sec: 1/4000 }, { label: "1/3200", sec: 1/3200 }, { label: "1/2500", sec: 1/2500 },
+      { label: "1/2000", sec: 1/2000 }, { label: "1/1600", sec: 1/1600 }, { label: "1/1250", sec: 1/1250 },
+      { label: "1/1000", sec: 1/1000 }, { label: "1/800", sec: 1/800 }, { label: "1/640", sec: 1/640 },
+      { label: "1/500", sec: 1/500 }, { label: "1/400", sec: 1/400 }, { label: "1/320", sec: 1/320 },
+      { label: "1/250", sec: 1/250 }, { label: "1/200", sec: 1/200 }, { label: "1/160", sec: 1/160 },
+      { label: "1/125", sec: 1/125 }, { label: "1/100", sec: 1/100 }, { label: "1/80", sec: 1/80 },
+      { label: "1/60", sec: 1/60 }, { label: "1/50", sec: 1/50 }, { label: "1/40", sec: 1/40 },
+      { label: "1/30", sec: 1/30 }, { label: "1/25", sec: 1/25 }, { label: "1/20", sec: 1/20 },
+      { label: "1/15", sec: 1/15 }, { label: "1/13", sec: 1/13 }, { label: "1/10", sec: 1/10 },
+      { label: "1/8", sec: 1/8 }, { label: "1/6", sec: 1/6 }, { label: "1/5", sec: 1/5 },
+      { label: "1/4", sec: 1/4 }, { label: "0.3", sec: 0.3 }, { label: "0.4", sec: 0.4 },
+      { label: "0.5", sec: 0.5 }, { label: "0.6", sec: 0.6 }, { label: "0.8", sec: 0.8 },
+      { label: "1", sec: 1 }, { label: "1.3", sec: 1.3 }, { label: "1.6", sec: 1.6 },
+      { label: "2", sec: 2 }, { label: "2.5", sec: 2.5 }, { label: "3.2", sec: 3.2 },
+      { label: "4", sec: 4 }, { label: "5", sec: 5 }, { label: "6", sec: 6 },
+      { label: "8", sec: 8 }, { label: "10", sec: 10 }, { label: "13", sec: 13 },
+      { label: "15", sec: 15 }, { label: "20", sec: 20 }, { label: "25", sec: 25 },
+      { label: "30", sec: 30 }
+    ];
+
+    const SONY_CAMERAS = [
+      { id: "a7m3",  name: "Sony A7M3 (ILCE-7M3)",       isoMin: 100, isoMax: 51200,  extMin: 50, extMax: 204800, fastSec: 1/8000,  slowSec: 30 },
+      { id: "a7m4",  name: "Sony A7M4 (ILCE-7M4)",       isoMin: 100, isoMax: 51200,  extMin: 50, extMax: 204800, fastSec: 1/8000,  slowSec: 30 },
+      { id: "a7r5",  name: "Sony A7R4 / A7R5",           isoMin: 100, isoMax: 32000,  extMin: 50, extMax: 102400, fastSec: 1/8000,  slowSec: 30 },
+      { id: "a7s3",  name: "Sony A7S3 / FX3",            isoMin: 80,  isoMax: 102400, extMin: 40, extMax: 409600, fastSec: 1/8000,  slowSec: 30 },
+      { id: "a7c2",  name: "Sony A7C / A7C II",          isoMin: 100, isoMax: 51200,  extMin: 50, extMax: 204800, fastSec: 1/4000,  slowSec: 30 },
+      { id: "a1",    name: "Sony A1 (ILCE-1)",           isoMin: 100, isoMax: 32000,  extMin: 50, extMax: 102400, fastSec: 1/32000, slowSec: 30 },
+      { id: "a6700", name: "Sony A6700 / A6400 (APS-C)", isoMin: 100, isoMax: 32000,  extMin: 50, extMax: 102400, fastSec: 1/4000,  slowSec: 30 },
+      { id: "zve10", name: "Sony ZV-E10",                isoMin: 100, isoMax: 32000,  extMin: 50, extMax: 51200,  fastSec: 1/4000,  slowSec: 30 }
+    ];
+
+    const LENS_GROUPS = [
+      {
+        brandKey: "lensBrandSony",
+        lenses: [
+          { id: "sony_28_70",     name: "Sony FE 28-70mm f/3.5-5.6 OSS",      fMin: 3.5, fMax: 22 },
+          { id: "sony_24_70_gm2", name: "Sony FE 24-70mm f/2.8 GM II",        fMin: 2.8, fMax: 22 },
+          { id: "sony_24_105_g",  name: "Sony FE 24-105mm f/4 G OSS",         fMin: 4.0, fMax: 22 },
+          { id: "sony_16_35_gm2", name: "Sony FE 16-35mm f/2.8 GM II",        fMin: 2.8, fMax: 22 },
+          { id: "sony_16_35_pz",  name: "Sony FE 16-35mm f/4 PZ G",           fMin: 4.0, fMax: 22 },
+          { id: "sony_20_70_g",   name: "Sony FE 20-70mm f/4 G",              fMin: 4.0, fMax: 22 },
+          { id: "sony_70_200_gm", name: "Sony FE 70-200mm f/2.8 GM OSS II",   fMin: 2.8, fMax: 22 },
+          { id: "sony_20_18g",    name: "Sony FE 20mm f/1.8 G",               fMin: 1.8, fMax: 22 },
+          { id: "sony_24_14gm",   name: "Sony FE 24mm f/1.4 GM",              fMin: 1.4, fMax: 16 },
+          { id: "sony_35_14gm",   name: "Sony FE 35mm f/1.4 GM",              fMin: 1.4, fMax: 16 },
+          { id: "sony_35_18",     name: "Sony FE 35mm f/1.8",                 fMin: 1.8, fMax: 22 },
+          { id: "sony_50_12gm",   name: "Sony FE 50mm f/1.2 GM",              fMin: 1.2, fMax: 16 },
+          { id: "sony_50_18",     name: "Sony FE 50mm f/1.8",                 fMin: 1.8, fMax: 22 },
+          { id: "sony_85_18",     name: "Sony FE 85mm f/1.8",                 fMin: 1.8, fMax: 22 }
+        ]
+      },
+      {
+        brandKey: "lensBrandSigma",
+        lenses: [
+          { id: "sigma_24_70_2",  name: "Sigma 24-70mm f/2.8 DG DN II Art",        fMin: 2.8, fMax: 22 },
+          { id: "sigma_28_70_c",  name: "Sigma 28-70mm f/2.8 DG DN Contemporary",  fMin: 2.8, fMax: 22 },
+          { id: "sigma_14_24_a",  name: "Sigma 14-24mm f/2.8 DG DN Art",           fMin: 2.8, fMax: 22 },
+          { id: "sigma_16_28_c",  name: "Sigma 16-28mm f/2.8 DG DN Contemporary",  fMin: 2.8, fMax: 22 },
+          { id: "sigma_70_200_s", name: "Sigma 70-200mm f/2.8 DG DN OS Sports",    fMin: 2.8, fMax: 22 },
+          { id: "sigma_100_400",  name: "Sigma 100-400mm f/5-6.3 DG DN OS C",      fMin: 5.0, fMax: 22 },
+          { id: "sigma_20_14_a",  name: "Sigma 20mm f/1.4 DG DN Art",              fMin: 1.4, fMax: 16 },
+          { id: "sigma_35_14_a",  name: "Sigma 35mm f/1.4 DG DN Art",              fMin: 1.4, fMax: 16 },
+          { id: "sigma_50_14_a",  name: "Sigma 50mm f/1.4 DG DN Art",              fMin: 1.4, fMax: 16 },
+          { id: "sigma_85_14_a",  name: "Sigma 85mm f/1.4 DG DN Art",              fMin: 1.4, fMax: 16 },
+          { id: "sigma_18_50_c",  name: "Sigma 18-50mm f/2.8 DC DN (APS-C)",       fMin: 2.8, fMax: 22 }
+        ]
+      }
+    ];
+    const ALL_LENSES = LENS_GROUPS.flatMap(g => g.lenses);
+
+    const SLIDER_META = {
+      iso: { slider: "sliderIso", val: "valIso", min: "minIso", max: "maxIso", dec: "decIso", inc: "incIso" },
+      fnumber: { slider: "sliderFnumber", val: "valFnumber", min: "minFnumber", max: "maxFnumber", dec: "decFnumber", inc: "incFnumber" },
+      shutterspeed: { slider: "sliderShutter", val: "valShutter", min: "minShutter", max: "maxShutter", dec: "decShutter", inc: "incShutter" },
+      exposurecompensation: { slider: "sliderEv", val: "valEv", min: "minEv", max: "maxEv", dec: "decEv", inc: "incEv" },
+    };
+    const camSliderState = {};
+    let lastLiveCameraParams = null;
+
+    function initGearSelectors(preserveSelection = false) {
+      const camSel = document.getElementById("cameraModelSelect");
+      const lensSel = document.getElementById("lensModelSelect");
+      const prevCam = preserveSelection && camSel.value ? camSel.value : (localStorage.getItem("ps_cam_model") || "a7m3");
+      const prevLens = preserveSelection && lensSel.value ? lensSel.value : (localStorage.getItem("ps_lens_model") || "sigma_24_70_2");
+
+      camSel.innerHTML = SONY_CAMERAS.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+      lensSel.innerHTML = LENS_GROUPS.map(g =>
+        `<optgroup label="${escapeHtml(t(g.brandKey))}">${g.lenses.map(l => `<option value="${l.id}">${l.name}</option>`).join("")}</optgroup>`
+      ).join("");
+      camSel.value = prevCam;
+      lensSel.value = prevLens;
+      onGearChanged();
+    }
+
+    function getSelectedGear() {
+      const cam = SONY_CAMERAS.find(c => c.id === document.getElementById("cameraModelSelect").value) || SONY_CAMERAS[0];
+      const lens = ALL_LENSES.find(l => l.id === document.getElementById("lensModelSelect").value) || ALL_LENSES[0];
+      const useExt = document.getElementById("extIsoCheck").checked;
+      return { cam, lens, useExt };
+    }
+
+    function filterRealCameraParam(key, info, cam, lens, useExt) {
+      if (!info || !info.choices || !info.choices.length) return info;
+      const cur = info.current;
+      let filtered = info.choices.slice();
+      if (key === "iso") {
+        const lo = useExt ? cam.extMin : cam.isoMin;
+        const hi = useExt ? cam.extMax : cam.isoMax;
+        const kept = filtered.filter(v => {
+          if (v === cur || /auto/i.test(v)) return true;
+          const num = parseFloat(String(v).replace(/[^\d.]/g, ""));
+          return isNaN(num) || (num >= lo && num <= hi);
+        });
+        if (kept.length >= 2) filtered = kept;
+      } else if (key === "fnumber") {
+        const kept = filtered.filter(v => {
+          if (v === cur) return true;
+          const num = parseFloat(String(v).replace(/[^\d.]/g, ""));
+          return isNaN(num) || (num >= lens.fMin - 0.05 && num <= lens.fMax + 0.05);
+        });
+        if (kept.length >= 2) filtered = kept;
+      }
+      return { ...info, choices: filtered };
+    }
+
+    function onGearChanged() {
+      const { cam, lens, useExt } = getSelectedGear();
+      localStorage.setItem("ps_cam_model", cam.id);
+      localStorage.setItem("ps_lens_model", lens.id);
+
+      const loIso = useExt ? cam.extMin : cam.isoMin;
+      const hiIso = useExt ? cam.extMax : cam.isoMax;
+      const fList = FULL_F_STOPS.filter(v => v >= lens.fMin - 1e-3 && v <= lens.fMax + 1e-3)
+        .map(v => `${v % 1 === 0 ? v.toFixed(0) : v.toFixed(1)}`);
+      const sList = FULL_SHUTTER_STOPS.filter(s => s.sec >= cam.fastSec - 1e-9 && s.sec <= cam.slowSec + 1e-9).map(s => s.label);
+      const isoList = FULL_ISO_STOPS.filter(v => v >= loIso && v <= hiIso).map(String);
+
+      document.getElementById("gearSpecSummary").textContent = t("gearSummaryFmt", {
+        isoKind: useExt ? t("isoKindExt") : t("isoKindNative"),
+        loIso,
+        hiIso,
+        fMin: fList[0],
+        fMax: fList[fList.length - 1],
+        sFast: sList[0],
+        sSlow: sList[sList.length - 1],
+      });
+
+      if (lastLiveCameraParams) {
+        initSlider("iso", filterRealCameraParam("iso", lastLiveCameraParams.iso, cam, lens, useExt), true);
+        initSlider("fnumber", filterRealCameraParam("fnumber", lastLiveCameraParams.fnumber, cam, lens, useExt), true);
+        initSlider("shutterspeed", lastLiveCameraParams.shutterspeed, true);
+        if (lastLiveCameraParams.exposurecompensation && lastLiveCameraParams.exposurecompensation.choices && lastLiveCameraParams.exposurecompensation.choices.length) {
+          document.getElementById("evSliderRow").style.display = "block";
+          initSlider("exposurecompensation", lastLiveCameraParams.exposurecompensation, true);
+        }
+      } else {
+        initSlider("iso", { current: "400", choices: isoList, readonly: false }, false);
+        initSlider("fnumber", { current: fList[0], choices: fList, readonly: false }, false);
+        initSlider("shutterspeed", { current: "1/125", choices: sList, readonly: false }, false);
+      }
+    }
+
+    function initSlider(key, info, isLive) {
+      const m = SLIDER_META[key];
+      const sliderEl = document.getElementById(m.slider);
+      const valEl = document.getElementById(m.val);
+      const minEl = document.getElementById(m.min);
+      const maxEl = document.getElementById(m.max);
+      const decEl = document.getElementById(m.dec);
+      const incEl = document.getElementById(m.inc);
+
+      if (!info || !info.choices || !info.choices.length) {
+        camSliderState[key] = null;
+        sliderEl.disabled = true;
+        decEl.disabled = true;
+        incEl.disabled = true;
+        valEl.textContent = info && info.current ? `${info.current} ${t("camReadOnly")}` : "--";
+        valEl.classList.remove("changed");
+        minEl.textContent = "--";
+        maxEl.textContent = "--";
+        return;
+      }
+
+      const choices = info.choices;
+      let curIdx = choices.indexOf(info.current);
+      if (curIdx < 0) curIdx = 0;
+      const readonly = !!info.readonly;
+
+      camSliderState[key] = { choices, original: choices[curIdx], currentIdx: curIdx, readonly, isLive };
+      sliderEl.min = 0;
+      sliderEl.max = choices.length - 1;
+      sliderEl.value = curIdx;
+      sliderEl.disabled = readonly;
+      decEl.disabled = readonly;
+      incEl.disabled = readonly;
+      valEl.textContent = key === "fnumber" && !String(choices[curIdx]).toLowerCase().startsWith("f") ? `f/${choices[curIdx]}` : choices[curIdx];
+      valEl.classList.remove("changed");
+      minEl.textContent = key === "fnumber" && !String(choices[0]).toLowerCase().startsWith("f") ? `f/${choices[0]}` : choices[0];
+      const last = choices[choices.length - 1];
+      maxEl.textContent = key === "fnumber" && !String(last).toLowerCase().startsWith("f") ? `f/${last}` : last;
+    }
+
+    function onSliderInput(key) {
+      const st = camSliderState[key];
+      if (!st) return;
+      const m = SLIDER_META[key];
+      const idx = parseInt(document.getElementById(m.slider).value, 10);
+      st.currentIdx = idx;
+      const curVal = st.choices[idx];
+      const valEl = document.getElementById(m.val);
+      valEl.textContent = key === "fnumber" && !String(curVal).toLowerCase().startsWith("f") ? `f/${curVal}` : curVal;
+      valEl.classList.toggle("changed", curVal !== st.original);
+    }
+
+    function stepSlider(key, delta) {
+      const st = camSliderState[key];
+      if (!st || st.readonly) return;
+      const m = SLIDER_META[key];
+      const nextIdx = Math.max(0, Math.min(st.choices.length - 1, st.currentIdx + delta));
+      document.getElementById(m.slider).value = nextIdx;
+      onSliderInput(key);
+    }
+
+    async function loadCameraSettings() {
+      const hint = document.getElementById("camParamHint");
+      const msg = document.getElementById("camApplyMsg");
+      hint.textContent = t("camReading");
+      msg.textContent = "";
+      try {
+        const res = await fetch("/api/camera/settings").then(r => r.json());
+        if (!res.ok) {
+          hint.textContent = "⚠️ " + (res.error || t("camReadFail"));
+          return;
+        }
+        lastLiveCameraParams = res.params || {};
+        onGearChanged();
+        const modeTxt = lastLiveCameraParams.expprogram && lastLiveCameraParams.expprogram.current
+          ? t("camBodyMode", { mode: lastLiveCameraParams.expprogram.current }) : "";
+        hint.textContent = t("camSynced", { mode: modeTxt });
+      } catch {
+        hint.textContent = t("camReadReqFail");
+      }
+    }
+
+    async function applyCameraSettings() {
+      const msg = document.getElementById("camApplyMsg");
+      const updates = {};
+      let liveLoaded = false;
+      for (const key of Object.keys(SLIDER_META)) {
+        const st = camSliderState[key];
+        if (!st || st.readonly) continue;
+        if (st.isLive) liveLoaded = true;
+        const selectedVal = st.choices[st.currentIdx];
+        if (selectedVal !== st.original) updates[key] = selectedVal;
+      }
+      if (!liveLoaded) {
+        msg.textContent = t("camNeedReadFirst");
+        return;
+      }
+      if (!Object.keys(updates).length) {
+        msg.textContent = t("camNoChanges");
+        return;
+      }
+      msg.textContent = t("camWriting", { keys: Object.keys(updates).join(", ") });
+      const res = await apiPost("/api/camera/settings", { updates });
+      if (res.ok) {
+        msg.textContent = "✅ " + res.message;
+        for (const [k, v] of Object.entries(updates)) {
+          if (camSliderState[k]) {
+            camSliderState[k].original = v;
+            document.getElementById(SLIDER_META[k].val).classList.remove("changed");
+          }
+        }
+      } else {
+        msg.textContent = "⚠️ " + (res.message || res.error);
+      }
+    }
+
+    /* ================================================================
+       4. AUTOPILOT SCENES (SQUARE CARDS) & AUTO-METERING
+    ================================================================ */
+    const SCENE_UI_META = {
+      sunset_hdr_3: {
+        icon: "🌅",
+        zh: { shortTitle: "日出日落 HDR", shortDesc: "3 张 ±2.0 EV",  tag: "压缩 RAW" },
+        en: { shortTitle: "Sunset HDR",    shortDesc: "3 × ±2.0 EV",  tag: "Compressed RAW" },
+      },
+      extreme_hdr_5: {
+        icon: "☀️",
+        zh: { shortTitle: "极端逆光 HDR", shortDesc: "5 张 ±1.5 EV",  tag: "压缩 RAW" },
+        en: { shortTitle: "Extreme HDR",   shortDesc: "5 × ±1.5 EV",  tag: "Compressed RAW" },
+      },
+      silky_water_10: {
+        icon: "🌊",
+        zh: { shortTitle: "丝滑水流慢门", shortDesc: "10 张均值堆栈", tag: "压缩 RAW" },
+        en: { shortTitle: "Silky Water",   shortDesc: "10× Mean Stack", tag: "Compressed RAW" },
+      },
+      lowlight_denoise_6: {
+        icon: "🌃",
+        zh: { shortTitle: "暗光纯净降噪", shortDesc: "6 张均值降噪",  tag: "压缩 RAW" },
+        en: { shortTitle: "Night Denoise", shortDesc: "6× Mean Denoise", tag: "Compressed RAW" },
+      },
+      crowd_clear_7: {
+        icon: "🧹",
+        zh: { shortTitle: "景区去路人",   shortDesc: "7 张中位数",    tag: "压缩 RAW" },
+        en: { shortTitle: "Crowd Clear",   shortDesc: "7× Median Stack", tag: "Compressed RAW" },
+      },
+      star_trails_20: {
+        icon: "✨",
+        zh: { shortTitle: "星空星轨",     shortDesc: "20 张变亮叠加", tag: "未压缩 RAW" },
+        en: { shortTitle: "Star Trails",   shortDesc: "20× Max Lighten", tag: "Uncompressed RAW" },
+      },
+      double_exp_2: {
+        icon: "🎨",
+        zh: { shortTitle: "创意二次曝光", shortDesc: "2 张滤色融合",  tag: "压缩 RAW" },
+        en: { shortTitle: "Double Exposure", shortDesc: "2× Screen Blend", tag: "Compressed RAW" },
+      },
+      panorama_5: {
+        icon: "🏞️",
+        zh: { shortTitle: "超宽全景接片", shortDesc: "5 张自动接片",  tag: "压缩 RAW" },
+        en: { shortTitle: "Panorama Stitch", shortDesc: "5× Wide Sweep", tag: "Compressed RAW" },
+      },
+    };
+
+    function getSceneMeta(sc) {
+      const entry = SCENE_UI_META[sc.id];
+      if (entry) {
+        const loc = entry[currentLang] || entry.zh;
+        return { icon: entry.icon, ...loc };
+      }
+      return {
+        icon: "📷",
+        shortTitle: sc.title,
+        shortDesc: currentLang === "en" ? `${sc.frames} frames` : `${sc.frames} 张`,
+        tag: sc.raw_tip || "RAW",
+      };
+    }
+
+    function renderScenes() {
+      const box = document.getElementById("sceneGrid");
+      if (!autoScenes.length) return;
+      box.innerHTML = autoScenes.map(sc => {
+        const m = getSceneMeta(sc);
+        return `
+          <div class="sq-tile ${sc.id === selectedSceneId ? "active" : ""}" data-scene-id="${sc.id}" onclick="selectScene('${sc.id}', this)">
+            <div class="sq-icon">${m.icon}</div>
+            <div class="sq-title">${escapeHtml(m.shortTitle)}</div>
+            <div class="sq-desc">${escapeHtml(m.shortDesc)}</div>
+            <div class="sq-tag">${escapeHtml(m.tag)}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function selectScene(id, tileEl) {
+      selectedSceneId = id;
+      const sc = autoScenes.find(x => x.id === id);
+      if (sc) {
+        document.getElementById("autoFrames").value = sc.frames;
+        document.getElementById("autoEvStep").value = sc.ev_step || 2.0;
+        document.getElementById("autoInterval").value = sc.interval_sec;
+        document.getElementById("autoEvWrap").style.display = sc.mode === "hdr" ? "inline-flex" : "none";
+      }
+      if (tileEl) {
+        activateWithInkFill(tileEl, document.querySelectorAll("#sceneGrid .sq-tile"));
+      } else {
+        renderScenes();
+      }
+      renderContextualHelp();
+    }
+
+    async function runAutoMeter() {
+      const method = document.getElementById("meterMethodSelect").value;
+      const priority = document.getElementById("meterPrioritySelect").value;
+      const autoApply = document.getElementById("meterAutoApplyCheck").checked;
+      const res = await apiPost("/api/autopilot/meter", {
+        method,
+        auto_apply: autoApply,
+        exposure_priority: priority,
+      });
+      if (!res.ok) alert(res.message || t("meterStartFail"));
+      pollStatus();
+    }
+
+    async function startAutoScene() {
+      const frames = parseInt(document.getElementById("autoFrames").value || "3", 10);
+      const evStep = parseFloat(document.getElementById("autoEvStep").value || "2.0");
+      const intervalSec = parseFloat(document.getElementById("autoInterval").value || "1.0");
+      const autoMeter = document.getElementById("sceneAutoMeterCheck").checked;
+      const meterMethod = document.getElementById("meterMethodSelect").value;
+      const priority = document.getElementById("meterPrioritySelect").value;
+      const res = await apiPost("/api/autopilot/run", {
+        scene_id: selectedSceneId,
+        auto_meter: autoMeter,
+        meter_method: meterMethod,
+        exposure_priority: priority,
+        frames,
+        ev_step: evStep,
+        interval_sec: intervalSec,
+      });
+      if (!res.ok) alert(res.message || t("sceneStartFail"));
+      pollStatus();
+    }
+
+    async function cancelAutoPilot() {
+      await apiPost("/api/autopilot/cancel");
+      pollStatus();
+    }
+
+    /* ================================================================
+       5. SETTINGS DRAWER, 8 FINALIZED THEMES & 3-LAYER CHASING WAVE
+    ================================================================ */
+    const THEMES = {
+      c01_crimson_noir:   { bg: "#0A090C", card: "#151319", card2: "#100E13", accent: "#E61A23", text: "#F7F5F7", border: "#2B2630", muted: "#A39AA8", light: false },
+      c02_neon_magenta:   { bg: "#1A1A1D", card: "#242429", card2: "#1E1E22", accent: "#E6397C", text: "#F5F2F6", border: "#383640", muted: "#A9A6B2", light: false },
+      c05_mint_sunset:    { bg: "#0F2326", card: "#163034", card2: "#12282B", accent: "#FF6F2C", text: "#E9FAF7", border: "#2D5A5F", muted: "#A1E6DD", light: false },
+      c06_sakura_rouge:   { bg: "#F1DDDF", card: "#FBF3F4", card2: "#E9CED1", accent: "#E72D48", text: "#2D1117", border: "#D4B0B5", muted: "#784F56", light: true  },
+      c10_porcelain_navy: { bg: "#F4F7FA", card: "#FFFFFF", card2: "#EBF1F6", accent: "#043253", text: "#043253", border: "#C5D4E0", muted: "#4D6B82", light: true  },
+      c12_violet_amber:   { bg: "#171321", card: "#231D32", card2: "#1C1729", accent: "#FFC209", text: "#DEDEDE", border: "#7953B1", muted: "#B6A3D6", light: false },
+      c13_oxford_classic: { bg: "#1E253B", card: "#28314E", card2: "#222A42", accent: "#AA2B3A", text: "#F1E6D8", border: "#434F73", muted: "#BFB6AB", light: false },
+      c16_velvet_wine:    { bg: "#260606", card: "#340808", card2: "#2C0707", accent: "#125988", text: "#E8DABE", border: "#6E3336", muted: "#D49FA1", light: false }
+    };
+
+    function isLightHex(hex) {
+      const h = (hex || "#000000").replace("#", "");
+      if (h.length !== 6) return false;
+      const r = parseInt(h.slice(0, 2), 16);
+      const g = parseInt(h.slice(2, 4), 16);
+      const b = parseInt(h.slice(4, 6), 16);
+      return (0.299 * r + 0.587 * g + 0.114 * b) > 165;
+    }
+
+    function getSemanticVars(tObj) {
+      const light = typeof tObj.light === "boolean" ? tObj.light : isLightHex(tObj.bg);
+      if (light) {
+        return {
+          warnBg: "rgba(180, 83, 9, 0.10)",
+          warnBorder: "rgba(180, 83, 9, 0.38)",
+          warnText: "#7c2d12",
+          tipBg: "rgba(3, 105, 161, 0.08)",
+          tipBorder: "rgba(3, 105, 161, 0.30)",
+          tipStrong: "#0369a1",
+          tagBg: "rgba(3, 105, 161, 0.12)",
+          tagText: "#0369a1",
+          badgeText: tObj.accent,
+          secBtnBg: tObj.card2,
+          dangerText: "#b91c1c",
+          logBg: tObj.card2,
+          logText: tObj.muted
+        };
+      }
+      return {
+        warnBg: "rgba(234, 179, 8, 0.10)",
+        warnBorder: "rgba(234, 179, 8, 0.35)",
+        warnText: "#fde68a",
+        tipBg: "rgba(56, 189, 248, 0.08)",
+        tipBorder: "rgba(56, 189, 248, 0.28)",
+        tipStrong: "#7dd3fc",
+        tagBg: "rgba(56, 189, 248, 0.15)",
+        tagText: "#7dd3fc",
+        badgeText: "#fda4af",
+        secBtnBg: "#1f1f26",
+        dangerText: "#fca5a5",
+        logBg: "#0a0a0d",
+        logText: "#94a3b8"
+      };
+    }
+
+    function hexToRgba(hex, alpha) {
+      const h = hex.replace("#", "");
+      return `rgba(${parseInt(h.slice(0,2),16)}, ${parseInt(h.slice(2,4),16)}, ${parseInt(h.slice(4,6),16)}, ${alpha})`;
+    }
+
+    function setThemeVarsOnElement(el, tObj) {
+      const sem = getSemanticVars(tObj);
+      el.style.setProperty("--bg", tObj.bg);
+      el.style.setProperty("--card", tObj.card);
+      el.style.setProperty("--drawer-bg", hexToRgba(tObj.card, 0.84));
+      el.style.setProperty("--card-2", tObj.card2);
+      el.style.setProperty("--accent", tObj.accent);
+      el.style.setProperty("--accent-fg", isLightHex(tObj.accent) ? "#14121a" : "#ffffff");
+      el.style.setProperty("--accent-soft", hexToRgba(tObj.accent, 0.16));
+      el.style.setProperty("--text", tObj.text);
+      el.style.setProperty("--border", tObj.border);
+      el.style.setProperty("--muted", tObj.muted);
+      el.style.setProperty("--warn-bg", sem.warnBg);
+      el.style.setProperty("--warn-border", sem.warnBorder);
+      el.style.setProperty("--warn-text", sem.warnText);
+      el.style.setProperty("--tip-bg", sem.tipBg);
+      el.style.setProperty("--tip-border", sem.tipBorder);
+      el.style.setProperty("--tip-strong", sem.tipStrong);
+      el.style.setProperty("--tag-bg", sem.tagBg);
+      el.style.setProperty("--tag-text", sem.tagText);
+      el.style.setProperty("--badge-text", sem.badgeText);
+      el.style.setProperty("--sec-btn-bg", sem.secBtnBg);
+      el.style.setProperty("--danger-text", sem.dangerText);
+      el.style.setProperty("--log-bg", sem.logBg);
+      el.style.setProperty("--log-text", sem.logText);
+    }
+
+    function applyThemeImmediate(name) {
+      const safeName = THEMES[name] ? name : "c01_crimson_noir";
+      currentThemeName = safeName;
+      localStorage.setItem("ps_theme", safeName);
+      setThemeVarsOnElement(document.documentElement, THEMES[safeName]);
+      document.querySelectorAll("[data-skin]").forEach(b => b.classList.toggle("active", b.dataset.skin === safeName));
+    }
+
+    let themeWaveSeq = 0;
+    let lastAppliedWaveId = 0;
+    const activeDrawerTop = {};
+
+    function applyThemeWithWave(name, triggerEl) {
+      const safeName = THEMES[name] ? name : "c01_crimson_noir";
+      const targetTheme = THEMES[safeName];
+      const mainStack = document.getElementById("themeWaveStack");
+      const drawerStack = document.getElementById("settingsWaveStack");
+      const appRoot = document.getElementById("appRoot");
+      if (!mainStack || !appRoot) {
+        applyThemeImmediate(safeName);
+        return;
+      }
+
+      const cs = getComputedStyle(document.documentElement);
+      const durationSec = parseFloat(cs.getPropertyValue("--theme-wave-duration")) || 1.30;
+      const durationMs = Math.round(durationSec * 1000);
+      const ease = cs.getPropertyValue("--theme-wave-ease").trim() || "cubic-bezier(0.25, 0.1, 0.25, 1)";
+
+      let cx = window.innerWidth / 2;
+      let cy = window.innerHeight / 2;
+      if (triggerEl && triggerEl.getBoundingClientRect) {
+        const r = triggerEl.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) {
+          cx = r.left + r.width / 2;
+          cy = r.top + r.height / 2;
+        }
+      } else if (lastPointer.x !== null && lastPointer.y !== null) {
+        cx = lastPointer.x;
+        cy = lastPointer.y;
+      }
+      const endRadius = Math.ceil(Math.hypot(
+        Math.max(cx, window.innerWidth - cx),
+        Math.max(cy, window.innerHeight - cy)
+      )) + 20;
+
+      const waveId = ++themeWaveSeq;
+
+      // === LAYER 1: Main Page (#appRoot) Wave ===
+      const mainLayer = document.createElement("div");
+      mainLayer.className = "theme-wave-layer";
+      mainLayer.style.zIndex = String(waveId);
+      mainLayer.style.width = document.documentElement.clientWidth + "px";
+
+      const scrollWrap = document.createElement("div");
+      scrollWrap.className = "theme-wave-scroll";
+      scrollWrap.style.transform = `translateY(${-window.scrollY}px)`;
+
+      const appClone = appRoot.cloneNode(true);
+      appClone.removeAttribute("id");
+      appClone.querySelectorAll("[id]").forEach(n => n.removeAttribute("id"));
+      scrollWrap.appendChild(appClone);
+      mainLayer.appendChild(scrollWrap);
+      setThemeVarsOnElement(mainLayer, targetTheme);
+
+      // === LAYER 2 & 3: Synchronized Drawers + Floating FABs ===
+      const drawerClones = [];
+      const maskedPrevDrawers = [];
+      if (drawerStack) {
+        ["settingsDrawer", "helpDrawer"].forEach(dId => {
+          const orig = document.getElementById(dId);
+          if (!orig || !orig.classList.contains("open")) return;
+          const dr = orig.getBoundingClientRect();
+          if (dr.width <= 0 || dr.height <= 0) return;
+          const dClone = orig.cloneNode(true);
+          dClone.removeAttribute("id");
+          dClone.className = "drawer-wave-layer";
+          dClone.querySelectorAll("[id]").forEach(n => n.removeAttribute("id"));
+          dClone.style.left = `${dr.left}px`;
+          dClone.style.top = `${dr.top}px`;
+          dClone.style.width = `${dr.width}px`;
+          dClone.style.height = `${dr.height}px`;
+          dClone.style.zIndex = String(waveId);
+          setThemeVarsOnElement(dClone, targetTheme);
+          drawerStack.appendChild(dClone);
+          dClone.scrollTop = orig.scrollTop;
+          const rx = cx - dr.left;
+          const ry = cy - dr.top;
+
+          const prevSurface = (activeDrawerTop[dId] && activeDrawerTop[dId].el.isConnected)
+            ? activeDrawerTop[dId].el
+            : orig;
+          const holeMask = `radial-gradient(circle at ${rx.toFixed(1)}px ${ry.toFixed(1)}px, transparent var(--wave-r), black calc(var(--wave-r) + 1px))`;
+          prevSurface.style.maskImage = holeMask;
+          prevSurface.style.webkitMaskImage = holeMask;
+          maskedPrevDrawers.push({ el: prevSurface, orig, dId });
+          activeDrawerTop[dId] = { el: dClone, waveId };
+          drawerClones.push({ el: dClone, rx, ry, dId, orig });
+        });
+        ["helpToggleBtn", "settingsToggleBtn"].forEach(bId => {
+          const btn = document.getElementById(bId);
+          if (!btn) return;
+          const br = btn.getBoundingClientRect();
+          if (br.width <= 0 || br.height <= 0) return;
+          const bClone = document.createElement("div");
+          bClone.className = bId === "settingsToggleBtn" ? "fab-wave-layer fab-settings" : "fab-wave-layer";
+          bClone.textContent = btn.textContent;
+          bClone.style.left = `${br.left}px`;
+          bClone.style.top = `${br.top}px`;
+          bClone.style.width = `${br.width}px`;
+          bClone.style.height = `${br.height}px`;
+          bClone.style.zIndex = String(waveId + 1);
+          setThemeVarsOnElement(bClone, targetTheme);
+          drawerStack.appendChild(bClone);
+          drawerClones.push({ el: bClone, rx: cx - br.left, ry: cy - br.top });
+        });
+      }
+
+      mainStack.appendChild(mainLayer);
+      const anim = mainLayer.animate(
+        [
+          { clipPath: `circle(0px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)` },
+          { clipPath: `circle(${endRadius}px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)` }
+        ],
+        { duration: durationMs, easing: ease, fill: "forwards" }
+      );
+      drawerClones.forEach(dc => {
+        dc.el.animate(
+          [
+            { clipPath: `circle(0px at ${dc.rx.toFixed(1)}px ${dc.ry.toFixed(1)}px)` },
+            { clipPath: `circle(${endRadius}px at ${dc.rx.toFixed(1)}px ${dc.ry.toFixed(1)}px)` }
+          ],
+          { duration: durationMs, easing: ease, fill: "forwards" }
+        );
+      });
+      maskedPrevDrawers.forEach(mp => {
+        mp.el.animate(
+          [
+            { "--wave-r": "0px" },
+            { "--wave-r": `${endRadius}px` }
+          ],
+          { duration: durationMs, easing: ease, fill: "forwards" }
+        );
+      });
+
+      anim.onfinish = () => {
+        const clearRealMasksIfIdle = () => {
+          drawerClones.forEach(dc => {
+            if (dc.dId && activeDrawerTop[dc.dId] && activeDrawerTop[dc.dId].waveId === waveId) {
+              delete activeDrawerTop[dc.dId];
+              if (dc.orig) {
+                dc.orig.style.maskImage = "";
+                dc.orig.style.webkitMaskImage = "";
+              }
+            }
+          });
+        };
+        if (waveId > lastAppliedWaveId) {
+          lastAppliedWaveId = waveId;
+          document.documentElement.classList.add("no-theme-trans");
+          applyThemeImmediate(safeName);
+          clearRealMasksIfIdle();
+          document.documentElement.offsetHeight;
+          requestAnimationFrame(() => {
+            document.documentElement.classList.remove("no-theme-trans");
+            requestAnimationFrame(() => {
+              mainLayer.remove();
+              drawerClones.forEach(dc => dc.el.remove());
+            });
+          });
+        } else {
+          requestAnimationFrame(() => {
+            mainLayer.remove();
+            drawerClones.forEach(dc => dc.el.remove());
+          });
+        }
+      };
+    }
+
+    function selectUserTheme(name, triggerEl, ev) {
+      if (ev && ev.stopPropagation) ev.stopPropagation();
+      const safeName = THEMES[name] ? name : "c01_crimson_noir";
+      currentThemeName = safeName;
+      localStorage.setItem("ps_theme", safeName);
+      document.querySelectorAll("[data-skin]").forEach(b => b.classList.toggle("active", b.dataset.skin === safeName));
+      applyThemeWithWave(safeName, triggerEl);
+    }
+
+    /* ================================================================
+       5.5 RADIAL OPEN/CLOSE HELPER FOR ?, ⚙ & PROJECTION COMPARE MODAL
+    ================================================================ */
+    let lastProjTriggerEl = null;
+
+    function setRadialOrigin(panelEl, triggerEl) {
+      if (!panelEl) return;
+      const rect = panelEl.getBoundingClientRect();
+      let ox = lastPointer.x;
+      let oy = lastPointer.y;
+      if (triggerEl && triggerEl.getBoundingClientRect) {
+        const tr = triggerEl.getBoundingClientRect();
+        if (tr.width > 0 && tr.height > 0) {
+          ox = tr.left + tr.width / 2;
+          oy = tr.top + tr.height / 2;
+        }
+      }
+      if (ox === null || oy === null) {
+        ox = rect.left;
+        oy = rect.bottom;
+      }
+      const rx = ox - rect.left;
+      const ry = oy - rect.top;
+      const maxX = Math.max(Math.abs(rx), Math.abs(rect.width - rx));
+      const maxY = Math.max(Math.abs(ry), Math.abs(rect.height - ry));
+      const rr = Math.ceil(Math.hypot(maxX, maxY)) + 16;
+      panelEl.style.setProperty("--rx", `${rx.toFixed(1)}px`);
+      panelEl.style.setProperty("--ry", `${ry.toFixed(1)}px`);
+      panelEl.style.setProperty("--rr", `${rr}px`);
+    }
+
+    function openRadialPanel(panelEl, triggerEl) {
+      if (!panelEl) return;
+      panelEl.classList.add("radial-reset");
+      panelEl.classList.remove("open");
+      setRadialOrigin(panelEl, triggerEl);
+      panelEl.offsetHeight;
+      panelEl.classList.remove("radial-reset");
+      panelEl.classList.add("open");
+    }
+
+    function closeRadialPanel(panelEl, triggerEl) {
+      if (!panelEl || !panelEl.classList.contains("open")) return;
+      if (triggerEl) setRadialOrigin(panelEl, triggerEl);
+      panelEl.classList.remove("open");
+    }
+
+    function toggleSettingsDrawer() {
+      const sd = document.getElementById("settingsDrawer");
+      const hd = document.getElementById("helpDrawer");
+      const sBtn = document.getElementById("settingsToggleBtn");
+      const hBtn = document.getElementById("helpToggleBtn");
+      closeRadialPanel(hd, hBtn);
+      closeProjComparePanel();
+      if (sd.classList.contains("open")) {
+        closeRadialPanel(sd, sBtn);
+      } else {
+        openRadialPanel(sd, sBtn);
+        detectLanIp();
+      }
+    }
+
+    async function detectLanIp() {
+      const input = document.getElementById("lanUrlInput");
+      const tip = document.getElementById("lanCopyTip");
+      input.value = t("lanLoading");
+      try {
+        const res = await fetch("/api/network");
+        if (res.ok) {
+          const data = await res.json();
+          if (data.url) {
+            lastLanIp = data.ip;
+            input.value = data.url;
+            tip.textContent = t("lanActiveIp", { ip: data.ip });
+            return;
+          }
+        }
+      } catch {}
+      input.value = `${location.protocol}//${location.host}`;
+    }
+
+    async function copyLanUrl() {
+      const val = document.getElementById("lanUrlInput").value;
+      const tip = document.getElementById("lanCopyTip");
+      try {
+        await navigator.clipboard.writeText(val);
+        tip.textContent = t("lanCopied");
+      } catch {
+        const el = document.getElementById("lanUrlInput");
+        el.select();
+        tip.textContent = t("lanSelected");
+      }
+    }
+
+    function setLanguage(lang) {
+      currentLang = lang === "en" ? "en" : "zh";
+      localStorage.setItem("ps_lang", currentLang);
+      document.documentElement.lang = currentLang === "en" ? "en" : "zh-CN";
+      document.title = t("pageTitle");
+      document.getElementById("langBtnZh").classList.toggle("active", currentLang === "zh");
+      document.getElementById("langBtnEn").classList.toggle("active", currentLang === "en");
+
+      // Apply all static i18n bindings across the entire DOM
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        el.textContent = t(el.dataset.i18n);
+      });
+      document.querySelectorAll("[data-i18n-html]").forEach(el => {
+        el.innerHTML = t(el.dataset.i18nHtml);
+      });
+      document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
+        el.setAttribute("placeholder", t(el.dataset.i18nPlaceholder));
+      });
+      document.querySelectorAll("[data-i18n-title]").forEach(el => {
+        el.setAttribute("title", t(el.dataset.i18nTitle));
+      });
+
+      // Refresh dynamic sections immediately
+      initGearSelectors(true);
+      if (lastLiveCameraParams) {
+        const modeTxt = lastLiveCameraParams.expprogram && lastLiveCameraParams.expprogram.current
+          ? t("camBodyMode", { mode: lastLiveCameraParams.expprogram.current }) : "";
+        document.getElementById("camParamHint").textContent = t("camSynced", { mode: modeTxt });
+      }
+      renderScenes();
+      renderProjCompareGrid();
+      renderContextualHelp();
+      if (lastLanIp) {
+        document.getElementById("lanCopyTip").textContent = t("lanActiveIp", { ip: lastLanIp });
+      } else if (document.getElementById("lanUrlInput").value.includes("IP")) {
+        document.getElementById("lanUrlInput").value = t("lanLoading");
+      }
+      lastGalleryKey = "";
+      if (lastStatusSnapshot) {
+        applyStatusToUI(lastStatusSnapshot);
+      } else {
+        renderHistogram([]);
+      }
+    }
+
+    /* ================================================================
+       6. CONTEXT-AWARE SIDE HELP (?)
+    ================================================================ */
+    const MANUAL_MODE_HELP = {
+      mean: {
+        zh: {
+          name: "🌊 均值慢门 / 降噪",
+          html: `
+            <div class="help-card">
+              <h4>🌊 当前模式：均值慢门 / 降噪怎么拍？</h4>
+              <ul>
+                <li><strong>用途：</strong>白天不用 ND 滤镜拍拉丝水流/流云，或给高 ISO 夜景强力洗噪点。</li>
+                <li><strong>拍几张：</strong>2 张即可合成；但少于 5 张效果不明显。<strong>降噪建议 5–8 张</strong>，<strong>丝滑拉丝建议 15–30 张</strong>。</li>
+                <li><strong>相机技巧：</strong>上三脚架并关闭机身防抖（SteadyShot），快门间隔保持 <strong>1.5–2 秒以上</strong>。</li>
+                <li><strong>RAW 格式：</strong>推荐 <strong>压缩 RAW</strong>（传输更快、画质几乎无损）。</li>
+              </ul>
+            </div>`
+        },
+        en: {
+          name: "🌊 Mean Slow-Shutter / Denoise",
+          html: `
+            <div class="help-card">
+              <h4>🌊 Current Mode: Mean Slow-Shutter / Denoise</h4>
+              <ul>
+                <li><strong>Use Case:</strong> Create silky water/clouds in daylight without an ND filter, or drastically reduce high-ISO night noise.</li>
+                <li><strong>Frame Count:</strong> Works from 2 frames, though &lt;5 is subtle. Aim for <strong>5–8 frames for denoise</strong> and <strong>15–30 frames for silky water</strong>.</li>
+                <li><strong>Camera Tip:</strong> Use a tripod, turn off IBIS (SteadyShot), and keep shutter intervals <strong>&gt; 1.5–2s</strong>.</li>
+                <li><strong>RAW Format:</strong> <strong>Compressed RAW</strong> is recommended for faster transfer with virtually identical quality.</li>
+              </ul>
+            </div>`
+        }
+      },
+      hdr: {
+        zh: {
+          name: "🌅 大光比 HDR 合成",
+          html: `
+            <div class="help-card">
+              <h4>🌅 当前模式：大光比 HDR 怎么拍？</h4>
+              <ul>
+                <li><strong>用途：</strong>日出日落、逆光窗景等“天空过曝、地面死黑”的大光比画面。</li>
+                <li><strong>EV 与张数建议：</strong>
+                  <br>• 普通光比：<strong>3 张，±1.0 ~ ±1.5 EV</strong>
+                  <br>• 经典日落/室内灯光：<strong>3 张，±2.0 EV</strong>
+                  <br>• 极端正对太阳：<strong>5 张，±1.5 ~ ±2.0 EV</strong>
+                </li>
+                <li><strong>防过曝秘诀：</strong>打开相机斑马纹（下限 107+），确保最暗那张云彩无斜条纹即可；或切到右侧「自动版」点自动测光！</li>
+                <li><strong>手持技巧：</strong>用机身连续包围（BRK C）一口气连拍，程序会自动透视对齐。</li>
+              </ul>
+            </div>`
+        },
+        en: {
+          name: "🌅 High-DR HDR Merge",
+          html: `
+            <div class="help-card">
+              <h4>🌅 Current Mode: High-DR HDR Merge</h4>
+              <ul>
+                <li><strong>Use Case:</strong> Sunrises, sunsets, and backlit windows where the sky clips while shadows go black.</li>
+                <li><strong>Recommended Brackets:</strong>
+                  <br>• Moderate contrast: <strong>3 frames, ±1.0 to ±1.5 EV</strong>
+                  <br>• Classic sunset / interior: <strong>3 frames, ±2.0 EV</strong>
+                  <br>• Directly into the sun: <strong>5 frames, ±1.5 to ±2.0 EV</strong>
+                </li>
+                <li><strong>Highlight Protection:</strong> Enable Zebra (Lower Limit 107+) so clouds have no stripes on the darkest frame, or use AutoPilot's auto-meter!</li>
+                <li><strong>Handheld Tip:</strong> Shoot Continuous Bracketing (BRK C) in one burst — perspective alignment handles minor hand shake automatically.</li>
+              </ul>
+            </div>`
+        }
+      },
+      max: {
+        zh: {
+          name: "✨ 星轨 / 车轨变亮",
+          html: `
+            <div class="help-card">
+              <h4>✨ 当前模式：星轨 / 车轨怎么拍？</h4>
+              <ul>
+                <li><strong>用途：</strong>星空旋转弧线、夜晚立交桥车灯丝带、多朵烟花叠放。</li>
+                <li><strong>拍几张：</strong>建议固定三脚架连拍 <strong>15–60 张</strong>（可关闭“自动透视对齐”加快处理）。</li>
+                <li><strong>⚠️ 重要提醒：</strong>如果单张曝光 15–30 秒，请把「空闲自动成片」调到 <strong>60 秒以上或 0（纯手动）</strong>，并关闭相机机内「长曝光降噪」。</li>
+                <li><strong>RAW 格式：</strong>星空建议选 <strong>未压缩 RAW</strong>，避免亮星边缘压缩伪影。</li>
+              </ul>
+            </div>`
+        },
+        en: {
+          name: "✨ Star / Light Trails",
+          html: `
+            <div class="help-card">
+              <h4>✨ Current Mode: Star / Light Trails (Max)</h4>
+              <ul>
+                <li><strong>Use Case:</strong> Rotating star trails, highway car light ribbons, or multi-burst fireworks.</li>
+                <li><strong>Frame Count:</strong> Mount on a tripod and shoot <strong>15–60 frames</strong> (you can uncheck Auto Alignment for faster stacking).</li>
+                <li><strong>⚠️ Important:</strong> For 15–30s exposures, set "Auto-Export Idle" to <strong>60s+ or 0 (manual)</strong> and turn off in-camera Long Exposure NR.</li>
+                <li><strong>RAW Format:</strong> Use <strong>Uncompressed RAW</strong> for night skies to avoid compression artifacts around bright stars.</li>
+              </ul>
+            </div>`
+        }
+      },
+      median: {
+        zh: {
+          name: "🚶 中位数去路人",
+          html: `
+            <div class="help-card">
+              <h4>🚶 当前模式：景区去路人怎么拍？</h4>
+              <ul>
+                <li><strong>用途：</strong>热门景点自动抹除走动游客，拍出空无一人的干净画面。</li>
+                <li><strong>拍几张：</strong><strong>至少 3 张</strong>（2 张会留半透明鬼影）；推荐拍 <strong>5–9 张奇数张</strong>。</li>
+                <li><strong>节奏秘诀：</strong>每张之间故意等 <strong>3–5 秒</strong>让路人走开（站在原地不动的游客无法消除）。</li>
+                <li><strong>RAW 格式：</strong>推荐 <strong>压缩 RAW</strong>。</li>
+              </ul>
+            </div>`
+        },
+        en: {
+          name: "🚶 Median Crowd Removal",
+          html: `
+            <div class="help-card">
+              <h4>🚶 Current Mode: Median Crowd Removal</h4>
+              <ul>
+                <li><strong>Use Case:</strong> Erase walking tourists from busy landmarks to get a clean, empty scene.</li>
+                <li><strong>Frame Count:</strong> Need <strong>at least 3 frames</strong> (2 leaves ghosts); <strong>5–9 odd frames</strong> works best.</li>
+                <li><strong>Timing Tip:</strong> Wait <strong>3–5 seconds</strong> between shots so people move out of the same spot (stationary people cannot be removed).</li>
+                <li><strong>RAW Format:</strong> <strong>Compressed RAW</strong> is recommended.</li>
+              </ul>
+            </div>`
+        }
+      },
+      double: {
+        zh: {
+          name: "🎨 二次 / 多重曝光",
+          html: `
+            <div class="help-card">
+              <h4>🎨 当前模式：二次曝光 3 种风格怎么玩？</h4>
+              <ul>
+                <li><strong>滤色 Screen（胶片经典）：</strong>黑处吃图、白处留白。第 1 张拍较暗剪影（如吉他/人像），第 2 张拍虚化光斑/星空/花海（两张各减 -0.7 EV 最佳）。</li>
+                <li><strong>透明叠化 Average（最稳妥）：</strong>50%+50% 柔和叠加，适合三脚架原地拍“双分身”或电影转场叠影。</li>
+                <li><strong>正片叠底 Multiply（白底版画）：</strong>第 1 张拍纯白背景下的主体，第 2 张拍丰富色彩纹理（两张稍加亮 +0.5 EV）。</li>
+              </ul>
+            </div>`
+        },
+        en: {
+          name: "🎨 Double / Multiple Exposure",
+          html: `
+            <div class="help-card">
+              <h4>🎨 Current Mode: 3 Double Exposure Styles</h4>
+              <ul>
+                <li><strong>Screen (Classic Film):</strong> Dark silhouettes absorb the second image's lights. Shoot a dark silhouette first, then bokeh/stars/flowers (~ -0.7 EV each).</li>
+                <li><strong>Average (Safest):</strong> Smooth 50/50 dissolve — ideal for tripod "twin clone" portraits or dreamy transitions.</li>
+                <li><strong>Multiply (Bright Background):</strong> Shoot a subject on a pure white background first, then rich textures (~ +0.5 EV each).</li>
+              </ul>
+            </div>`
+        }
+      },
+      panorama: {
+        zh: {
+          name: "🏞️ 全景接片合成（不成熟）",
+          html: `
+            <div class="help-card">
+              <h4>🏞️ 当前模式：全景接片怎么拍最不容易错位？</h4>
+              <ul>
+                <li><strong>重叠率（最关键）：</strong>相邻两张画面必须保留 <strong>30%–40% 重叠区域</strong>（如左到右依次扫拍 3–8 张），预览框会边拍边自动拼接变宽。</li>
+                <li><strong>竖拍接横图（老法师秘诀）：</strong>把相机竖着拿、从左向右摇拍，最终拼出的全景图上下视野更宽、像素更高！</li>
+                <li><strong>锁死曝光与白平衡：</strong>务必用 <strong>M 档固定 ISO / 光圈 / 快门</strong>，并选固定白平衡（如日光/阴天，别用 AWB），防止接缝两侧天空色温或明暗突变。</li>
+                <li><strong>投影与参数对比：</strong>点此打开 <a href="javascript:void(0)" class="help-inline-link" onclick="openProjComparePanel(this, event)">模式选择 ↗</a>（横向弹出全部投影对比、焦段光圈与横/竖构图建议）。</li>
+                <li><strong>自动裁黑边：</strong>成片时会自动做地平线水平校正、多频段无缝融合，并裁掉四周弧形黑边，直接输出 16-bit 无损 TIFF + 直出 JPEG。</li>
+              </ul>
+            </div>`
+        },
+        en: {
+          name: "🏞️ Panorama Stitch (Beta)",
+          html: `
+            <div class="help-card">
+              <h4>🏞️ Current Mode: How to Shoot Clean Panoramas</h4>
+              <ul>
+                <li><strong>Overlap (Crucial):</strong> Keep <strong>30%–40% overlap</strong> between consecutive shots (3–8 frames left-to-right or top-to-bottom). The preview stitches live as you pan!</li>
+                <li><strong>Vertical-for-Horizontal Tip:</strong> Hold your camera in portrait orientation while panning horizontally to get much taller framing and higher resolution.</li>
+                <li><strong>Lock Exposure &amp; WB:</strong> Use <strong>M mode</strong> (fixed ISO, aperture, shutter) and a fixed White Balance (avoid AWB) so sky brightness and color match across frames.</li>
+                <li><strong>Projection &amp; Gear Guide:</strong> Click <a href="javascript:void(0)" class="help-inline-link" onclick="openProjComparePanel(this, event)">Projection Guide ↗</a> to compare all projections, focal lengths, apertures &amp; orientations side-by-side.</li>
+                <li><strong>Auto-Level &amp; Auto-Crop:</strong> Automatically levels curved horizons, blends seams cleanly, and crops irregular outer black borders into a crisp rectangle.</li>
+              </ul>
+            </div>`
+        }
+      }
+    };
+
+    const AUTO_SCENE_HELP = {
+      sunset_hdr_3: {
+        zh: [
+          "<strong>适用场景：</strong>火烧云、日出日落、湖面倒影等典型大光比风光。",
+          "<strong>自动逻辑：</strong>先测光锁定中间曝光，再自动连拍 -2 / 0 / +2 EV 共 3 张，物理线性合成无黑圈。",
+          "<strong>调参建议：</strong>建议 M 档 f/8–f/11、ISO 100；云层移动快时可将间隔保持在 0.5s。"
+        ],
+        en: [
+          "<strong>Scenes:</strong> Sunsets, glowing clouds, lake reflections with high dynamic range.",
+          "<strong>Auto Logic:</strong> Auto-meters mid-exposure, then shoots -2 / 0 / +2 EV (3 frames) with zero-halo linear merge.",
+          "<strong>Tip:</strong> M mode f/8–f/11, ISO 100; keep 0.5s interval when clouds move fast."
+        ]
+      },
+      extreme_hdr_5: {
+        zh: [
+          "<strong>适用场景：</strong>正对太阳直拍、室内透过亮窗拍室外等超 6 档光比场景。",
+          "<strong>自动逻辑：</strong>自动以 ±1.5 EV 步进连拍 5 张（覆盖 -3 到 +3 EV），压住太阳高光同时提亮暗部细节。",
+          "<strong>调参建议：</strong>强烈建议上三脚架并关闭机身防抖，避免 5 张跨度下边缘裁切过多。"
+        ],
+        en: [
+          "<strong>Scenes:</strong> Shooting into the sun or bright windows from dark interiors (&gt; 6 stops).",
+          "<strong>Auto Logic:</strong> 5 brackets at ±1.5 EV (-3 to +3 EV) to hold highlights and lift deep shadows.",
+          "<strong>Tip:</strong> Tripod + IBIS off recommended."
+        ]
+      },
+      silky_water_10: {
+        zh: [
+          "<strong>适用场景：</strong>白天不用 ND 滤镜拍瀑布拉丝、海浪雾化、流动云层。",
+          "<strong>自动逻辑：</strong>自动等间隔连拍 10 张并做均值堆栈（相当于叠加约 3.3 档 ND 减光效果）。",
+          "<strong>调参建议：</strong>想拉得更丝滑可以把下方「张数」改成 20–30 张；务必上三脚架并关防抖。"
+        ],
+        en: [
+          "<strong>Scenes:</strong> Daylight waterfalls, ocean mist, flowing clouds without an ND filter.",
+          "<strong>Auto Logic:</strong> 10 evenly spaced frames stacked via Mean (~3.3 stops virtual ND).",
+          "<strong>Tip:</strong> Bump Frames to 20–30 for extra-silky water; use a tripod."
+        ]
+      },
+      lowlight_denoise_6: {
+        zh: [
+          "<strong>适用场景：</strong>高 ISO 蓝调夜景、室内暗光建筑、博物馆等无法长曝光的环境。",
+          "<strong>自动逻辑：</strong>自动连拍 6 张做均值降噪，随机噪点降低约 2.4 倍，画面干净通透。",
+          "<strong>调参建议：</strong>优先调整选「ISO」或「快门」，手持也能拍（自动透视对齐会消除微抖）。"
+        ],
+        en: [
+          "<strong>Scenes:</strong> High-ISO blue hour, dim interiors, museums where long exposure isn't possible.",
+          "<strong>Auto Logic:</strong> 6-frame Mean stack cuts random sensor noise by ~2.4×.",
+          "<strong>Tip:</strong> Set Priority to ISO or Shutter; handheld works thanks to perspective alignment."
+        ]
+      },
+      crowd_clear_7: {
+        zh: [
+          "<strong>适用场景：</strong>网红机位、广场、古街等游客络绎不绝的景点。",
+          "<strong>自动逻辑：</strong>默认每 3 秒自动拍一张，共 7 张奇数帧，通过中位数算法自动擦除走动人群。",
+          "<strong>调参建议：</strong>如果人流走得慢，把下方「间隔(秒)」调到 4–5 秒效果更干净；必须固定机位。"
+        ],
+        en: [
+          "<strong>Scenes:</strong> Busy plazas, streets, and landmarks filled with moving tourists.",
+          "<strong>Auto Logic:</strong> 7 odd frames every 3s; Median stack erases moving people automatically.",
+          "<strong>Tip:</strong> Raise Interval to 4–5s if crowds walk slowly; lock camera on tripod."
+        ]
+      },
+      star_trails_20: {
+        zh: [
+          "<strong>适用场景：</strong>星空旋转弧线、山顶车灯丝带、跨年多朵烟花叠放。",
+          "<strong>自动逻辑：</strong>连拍 20 张做最大值变亮叠加，逐张生长光轨且夜空底噪不泛白。",
+          "<strong>调参建议：</strong>推荐相机改用<strong>未压缩 RAW</strong> 并关闭机内「长曝光降噪」，张数可按需拉到 40–100 张。"
+        ],
+        en: [
+          "<strong>Scenes:</strong> Star arcs, highway light trails, multi-burst fireworks.",
+          "<strong>Auto Logic:</strong> 20 frames Max-lightened so trails grow without brightening the night sky.",
+          "<strong>Tip:</strong> Use <strong>Uncompressed RAW</strong>, turn off Long Exposure NR, increase Frames to 40–100 as desired."
+        ]
+      },
+      double_exp_2: {
+        zh: [
+          "<strong>适用场景：</strong>人像/器物剪影叠加虚化光斑、星空、花海或树影。",
+          "<strong>自动逻辑：</strong>拍完第 1 张后自动留出 5 秒倒计时让你重新构图，再拍第 2 张做胶片经典滤色融合。",
+          "<strong>调参建议：</strong>建议两张各欠曝约 -0.7 EV，构图时间不够可把「间隔(秒)」调到 8–10 秒。"
+        ],
+        en: [
+          "<strong>Scenes:</strong> Silhouettes blended with bokeh, stars, flowers, or foliage.",
+          "<strong>Auto Logic:</strong> 5s pause after shot #1 to recompose, then blends #2 with classic Screen mode.",
+          "<strong>Tip:</strong> Underexpose ~ -0.7 EV each; raise Interval to 8–10s if you need more recomposing time."
+        ]
+      },
+      panorama_5: {
+        zh: [
+          "<strong>适用场景：</strong>超宽山脉湖泊、城市天际线、大广角风景。",
+          "<strong>自动逻辑：</strong>先自动测光锁死整组曝光（防止接缝明暗断层），每 3 秒自动拍一张共 5 张，期间匀速摇拍 1/3 画面即可自动无缝拼接。",
+          "<strong>调参建议：</strong>竖拍横摇画幅更高；点此打开 <a href=\"javascript:void(0)\" class=\"help-inline-link\" onclick=\"openProjComparePanel(this, event)\">模式选择 ↗</a> 查看各投影对比。"
+        ],
+        en: [
+          "<strong>Scenes:</strong> Wide mountain ranges, city skylines, sweeping vistas.",
+          "<strong>Auto Logic:</strong> Locks exposure via auto-meter, then shoots 5 frames every 3s while you pan 1/3 frame per shot.",
+          "<strong>Tip:</strong> Pan in portrait orientation; click <a href=\"javascript:void(0)\" class=\"help-inline-link\" onclick=\"openProjComparePanel(this, event)\">Projection Guide ↗</a> to compare projections."
+        ]
+      }
+    };
+
+    const PROJ_COMPARE_DATA = [
+      {
+        id: "rectilinear",
+        zh: { title: "透视 Rectilinear", fov: "≤ 110°", lines: "横线、竖线全部笔直", scene: "室内空间、建筑正立面、大窗户、规整走廊", gear: "24–50mm · f/8–f/11", orient: "推荐：竖拍横摇（上下更宽，减少左右拉胖）" },
+        en: { title: "Rectilinear", fov: "≤ 110°", lines: "Both vertical & horizontal lines stay straight", scene: "Interiors, building facades, windows, hallways", gear: "24–50mm · f/8–f/11", orient: "Tip: Portrait pan (taller frame, less edge stretch)" },
+        svg: `<svg viewBox="0 0 120 48" fill="none"><rect x="10" y="6" width="100" height="36" stroke="#38bdf8" stroke-width="1.5"/><line x1="10" y1="18" x2="110" y2="18" stroke="#7dd3fc" stroke-opacity=".55"/><line x1="10" y1="30" x2="110" y2="30" stroke="#7dd3fc" stroke-opacity=".55"/><line x1="35" y1="6" x2="35" y2="42" stroke="#fda4af" stroke-width="1.3"/><line x1="60" y1="6" x2="60" y2="42" stroke="#fda4af" stroke-width="1.3"/><line x1="85" y1="6" x2="85" y2="42" stroke="#fda4af" stroke-width="1.3"/></svg>`
+      },
+      {
+        id: "panini",
+        zh: { title: "帕尼尼 Panini", fov: "60° – 160°", lines: "竖线笔直，顶部/底部仅微弯，边缘不拉胖", scene: "城市天际线、古建筑群、街道、宽幅风光首选", gear: "24–50mm · f/8–f/11", orient: "推荐：竖拍横摇 3–6 张（最全能防畸变）" },
+        en: { title: "Panini", fov: "60° – 160°", lines: "Verticals stay straight; minimal edge stretching", scene: "City skylines, architecture clusters, wide streets", gear: "24–50mm · f/8–f/11", orient: "Tip: Portrait pan 3–6 shots (best all-rounder)" },
+        svg: `<svg viewBox="0 0 120 48" fill="none"><path d="M10 10 Q60 4 110 10 L110 38 Q60 44 10 38 Z" stroke="#38bdf8" stroke-width="1.5"/><path d="M10 24 L110 24" stroke="#7dd3fc" stroke-opacity=".55"/><line x1="35" y1="7" x2="35" y2="41" stroke="#fda4af" stroke-width="1.3"/><line x1="60" y1="6" x2="60" y2="42" stroke="#fda4af" stroke-width="1.3"/><line x1="85" y1="7" x2="85" y2="41" stroke="#fda4af" stroke-width="1.3"/></svg>`
+      },
+      {
+        id: "cylindrical",
+        zh: { title: "圆柱 Cylindrical", fov: "120° – 360°", lines: "竖线笔直，上下水平线呈柔和弧形", scene: "山川湖泊、海平面、草原日落等宽广自然风光", gear: "35–70mm · f/8–f/11", orient: "推荐：竖拍接高画幅，或横拍超长画卷" },
+        en: { title: "Cylindrical", fov: "120° – 360°", lines: "Verticals straight; gentle curve on top/bottom edges", scene: "Mountains, lakes, horizons, wide natural vistas", gear: "35–70mm · f/8–f/11", orient: "Tip: Portrait for height, Landscape for ultra-wide ribbon" },
+        svg: `<svg viewBox="0 0 120 48" fill="none"><path d="M10 14 Q60 2 110 14 L110 34 Q60 46 10 34 Z" stroke="#38bdf8" stroke-width="1.5"/><path d="M10 24 L110 24" stroke="#7dd3fc" stroke-opacity=".55"/><line x1="35" y1="9" x2="35" y2="39" stroke="#fda4af" stroke-width="1.3"/><line x1="60" y1="7" x2="60" y2="41" stroke="#fda4af" stroke-width="1.3"/><line x1="85" y1="9" x2="85" y2="39" stroke="#fda4af" stroke-width="1.3"/></svg>`
+      },
+      {
+        id: "equirect",
+        zh: { title: "球面 Equirectangular", fov: "360° × 180°", lines: "横竖线向天地两极自然弯曲，视野最全", scene: "银河拱桥、峡谷大仰拍、多排矩阵接片", gear: "14–24mm · 星空 f/1.8–f/2.8 / 白天 f/8", orient: "推荐：竖拍或多排横拍" },
+        en: { title: "Equirectangular", fov: "360° × 180°", lines: "Lines curve naturally toward poles; full sphere coverage", scene: "Milky Way arches, tall canyons, multi-row grids", gear: "14–24mm · f/1.8–f/2.8 (night) / f/8 (day)", orient: "Tip: Portrait or multi-row matrix" },
+        svg: `<svg viewBox="0 0 120 48" fill="none"><ellipse cx="60" cy="24" rx="50" ry="18" stroke="#38bdf8" stroke-width="1.5"/><path d="M12 24 L108 24" stroke="#7dd3fc" stroke-opacity=".55"/><path d="M40 8 Q32 24 40 40" stroke="#fda4af" stroke-width="1.2"/><line x1="60" y1="6" x2="60" y2="42" stroke="#fda4af" stroke-width="1.2"/><path d="M80 8 Q88 24 80 40" stroke="#fda4af" stroke-width="1.2"/></svg>`
+      },
+      {
+        id: "stereographic",
+        zh: { title: "球极 Stereographic", fov: "150° – 240°+", lines: "保角投影：线条弯曲但边缘物体绝不拉扁", scene: "超大视野广角张力、星空、创意小星球感", gear: "14–24mm · f/2.8–f/8", orient: "推荐：竖拍大范围扫拍" },
+        en: { title: "Stereographic", fov: "150° – 240°+", lines: "Conformal: curved lines, zero squashing on edge subjects", scene: "Ultra-wide dramatic vistas, night sky, creative wide", gear: "14–24mm · f/2.8–f/8", orient: "Tip: Portrait wide sweep" },
+        svg: `<svg viewBox="0 0 120 48" fill="none"><circle cx="60" cy="24" r="19" stroke="#38bdf8" stroke-width="1.5"/><path d="M22 14 Q60 28 98 14" stroke="#7dd3fc" stroke-opacity=".6"/><path d="M22 34 Q60 20 98 34" stroke="#7dd3fc" stroke-opacity=".6"/><path d="M48 6 Q42 24 48 42" stroke="#fda4af" stroke-width="1.2"/><path d="M72 6 Q78 24 72 42" stroke="#fda4af" stroke-width="1.2"/></svg>`
+      },
+      {
+        id: "auto",
+        zh: { title: "智能推荐 Auto", fov: "自动判断", lines: "反推焦距计算总水平视角，自动切换最优投影", scene: "≤60° 选透视 · 60°–160° 选帕尼尼 · >160° 选球极", gear: "任意焦段 · 锁 M 档与固定白平衡", orient: "推荐：日常省心首选，拍完随时点卡片对比" },
+        en: { title: "Auto Smart", fov: "Auto FOV", lines: "Estimates focal length & total HFOV to pick best projection", scene: "≤60° Rectilinear · 60°–160° Panini · >160° Stereographic", gear: "Any lens · Lock M mode & fixed WB", orient: "Tip: Best daily default; switch cards live after shooting" },
+        svg: `<svg viewBox="0 0 120 48" fill="none"><rect x="14" y="8" width="92" height="32" rx="8" stroke="#e11d48" stroke-width="1.5" stroke-dasharray="4 3"/><text x="60" y="28" text-anchor="middle" fill="#fda4af" font-size="12" font-weight="700">AUTO HFOV</text></svg>`
+      }
+    ];
+
+    function renderProjCompareGrid() {
+      const grid = document.getElementById("projCompareGrid");
+      if (!grid) return;
+      const isEn = currentLang === "en";
+      grid.innerHTML = PROJ_COMPARE_DATA.map(p => {
+        const d = isEn ? p.en : p.zh;
+        return `
+        <div class="proj-card ${p.id === currentPanoProj ? "active" : ""}" onclick="chooseProjFromModal('${p.id}')">
+          <div class="proj-card-head">
+            <span class="proj-card-title">${d.title}</span>
+            <span class="proj-card-fov">${d.fov}</span>
+          </div>
+          <div class="proj-svg-wrap">${p.svg}</div>
+          <div class="proj-spec-row"><strong>${isEn ? "Distortion: " : "畸变特性："}</strong>${d.lines}</div>
+          <div class="proj-spec-row"><strong>${isEn ? "Best For: " : "适用场景："}</strong>${d.scene}</div>
+          <div class="proj-spec-pill">
+            <div>📷 ${isEn ? "Lens / f-stop: " : "焦段/光圈："}${d.gear}</div>
+            <div>📐 ${d.orient}</div>
+          </div>
+        </div>
+      `;
+      }).join("");
+    }
+
+    function chooseProjFromModal(projId) {
+      const tile = document.querySelector(`#panoProjGrid .sq-tile[data-proj="${projId}"]`);
+      selectPanoProj(projId, tile);
+    }
+
+    function openProjComparePanel(triggerEl, ev) {
+      if (ev && ev.stopPropagation) ev.stopPropagation();
+      lastProjTriggerEl = triggerEl || document.getElementById("helpToggleBtn");
+      renderProjCompareGrid();
+      document.getElementById("projCompareBackdrop").classList.add("open");
+      openRadialPanel(document.getElementById("projComparePanel"), lastProjTriggerEl);
+    }
+
+    function closeProjComparePanel(ev) {
+      if (ev && ev.stopPropagation) ev.stopPropagation();
+      const backdrop = document.getElementById("projCompareBackdrop");
+      if (backdrop) backdrop.classList.remove("open");
+      closeRadialPanel(document.getElementById("projComparePanel"), lastProjTriggerEl);
+    }
+
+    function toggleHelpDrawer() {
+      const drawer = document.getElementById("helpDrawer");
+      const sd = document.getElementById("settingsDrawer");
+      const hBtn = document.getElementById("helpToggleBtn");
+      const sBtn = document.getElementById("settingsToggleBtn");
+      closeRadialPanel(sd, sBtn);
+      closeProjComparePanel();
+      if (drawer.classList.contains("open")) {
+        closeRadialPanel(drawer, hBtn);
+      } else {
+        renderContextualHelp();
+        openRadialPanel(drawer, hBtn);
+      }
+    }
+
+    // Smart outside-click closing:
+    // - projComparePanel -> closes 1 level back to ? drawer
+    // - ? drawer -> STAYS OPEN when clicking mode/scene/blend/proj/tab selectors (live-updates guide!), closes elsewhere
+    // - ⚙ settings drawer -> ALWAYS closes when clicking outside
+    document.addEventListener("click", e => {
+      const hd = document.getElementById("helpDrawer");
+      const sd = document.getElementById("settingsDrawer");
+      const pm = document.getElementById("projComparePanel");
+      const pb = document.getElementById("projCompareBackdrop");
+      const hBtn = document.getElementById("helpToggleBtn");
+      const sBtn = document.getElementById("settingsToggleBtn");
+      if (e.target === pb || (pm && pm.contains(e.target))) return;
+      if (pm && pm.classList.contains("open")) {
+        closeProjComparePanel();
+        return;
+      }
+      const isInteractiveFeatureSelector = !!e.target.closest(
+        ".mode-btn, #doubleGrid .sq-tile, #panoProjGrid .sq-tile, #sceneGrid .sq-tile, ul.module-nav button"
+      );
+      if (
+        hd && hd.classList.contains("open") &&
+        !hd.contains(e.target) &&
+        (!hBtn || !hBtn.contains(e.target)) &&
+        !isInteractiveFeatureSelector
+      ) {
+        closeRadialPanel(hd, hBtn);
+      }
+      if (
+        sd && sd.classList.contains("open") &&
+        !sd.contains(e.target) &&
+        (!sBtn || !sBtn.contains(e.target))
+      ) {
+        closeRadialPanel(sd, sBtn);
+      }
+    });
+
+    let lastHelpHtml = "";
+    let helpMorphAnim = null;
+    let helpTextAnim = null;
+
+    function buildContextualHelpHtml() {
+      if (currentLang === "en") {
+        if (activeTab === "manual") {
+          const mInfo = (MANUAL_MODE_HELP[currentActiveMode] || MANUAL_MODE_HELP.mean).en;
+          return `
+            <div class="help-ctx-badge">Active Section: FieldLab Manual · ${mInfo.name}</div>
+            <div class="help-card">
+              <h4>📋 3-Step Quick Start (Manual Shutter)</h4>
+              <ol>
+                <li><strong>Connect Camera:</strong> Set Sony USB Connection to <code>PC Remote</code> and Save Dest. to <code>PC + Camera</code>. Plug in USB-C until the top-right status dot turns green.</li>
+                <li><strong>Pick Mode &amp; Shoot:</strong> Pick a synthesis mode on the right and press the camera shutter (&gt; 1.5s interval). Live preview updates every frame.</li>
+                <li><strong>Auto Export:</strong> Wait for the idle countdown or click <strong>Finish &amp; Export Now</strong> to save both <strong>Ready JPEG</strong> and <strong>16-bit TIFF</strong> in the gallery below.</li>
+              </ol>
+            </div>
+            ${mInfo.html}
+            <div class="help-card">
+              <h4>📂 Batch Import Local Photos</h4>
+              <ul>
+                <li>The bottom folder importer streams files in-place without copying or running out of memory.</li>
+                <li>Mean / Max / Double run in <strong>O(1) constant RAM</strong>, handling hundreds of .ARW files safely.</li>
+              </ul>
+            </div>`;
+        } else {
+          const scObj = autoScenes.find(s => s.id === selectedSceneId) || { id: selectedSceneId, title: "Preset", frames: 3 };
+          const meta = getSceneMeta(scObj);
+          const sceneBullets = (AUTO_SCENE_HELP[selectedSceneId] && AUTO_SCENE_HELP[selectedSceneId].en)
+            || ["<strong>Customizable:</strong> Adjust Frames / EV Step / Interval below anytime to match your lighting."];
+          return `
+            <div class="help-ctx-badge">Active Section: AutoPilot · ${escapeHtml(meta.shortTitle)}</div>
+            <div class="help-card">
+              <h4>🤖 4-Step Quick Start (AutoPilot)</h4>
+              <ol>
+                <li><strong>Mode Dial:</strong> Turn the top dial to <strong>M</strong> (or A), then select your camera body and lens on the right.</li>
+                <li><strong>Remote Settings:</strong> Click <strong>Read Camera</strong> to sync ISO / Aperture / Shutter, drag sliders, then click <strong>Apply to Camera</strong>.</li>
+                <li><strong>Auto-Meter:</strong> Click <strong>Run Auto-Meter Check</strong> — grabs LiveView by default (zero shutter wear), reads the histogram for clipping, and fine-tunes your priority parameter.</li>
+                <li><strong>One-Click Shoot:</strong> Select any square scene tile below and click <strong>Start Auto Shoot &amp; Synthesize</strong> for end-to-end automated capture &amp; merge.</li>
+              </ol>
+            </div>
+            <div class="help-card">
+              <h4>🎯 Selected Scene: ${escapeHtml(meta.shortTitle)}</h4>
+              <ul>
+                <li><strong>Default Plan:</strong> ${escapeHtml(meta.shortDesc)} (${escapeHtml(meta.tag)}).</li>
+                ${sceneBullets.map(b => `<li>${b}</li>`).join("")}
+              </ul>
+            </div>
+            <div class="help-card">
+              <h4>💡 Metering Method &amp; Priority Guide</h4>
+              <ul>
+                <li><strong>LiveView Preview:</strong> Zero mechanical shutter wear — best for daylight &amp; indoor scenes.</li>
+                <li><strong>RAW Test Shot Loop:</strong> More accurate in very dark night/astro scenes.</li>
+                <li><strong>Adjust Priority:</strong> Choose <strong>Shutter</strong> on a tripod; choose <strong>ISO</strong> to lock slow-shutter speed; choose <strong>Aperture</strong> to control depth of field.</li>
+              </ul>
+            </div>`;
+        }
+      }
+
+      if (activeTab === "manual") {
+        const mInfo = (MANUAL_MODE_HELP[currentActiveMode] || MANUAL_MODE_HELP.mean).zh;
+        return `
+          <div class="help-ctx-badge">当前板块：FieldLab 手动版 · ${mInfo.name}</div>
+          <div class="help-card">
+            <h4>📋 新手 3 步快速上手（手动快门版）</h4>
+            <ol>
+              <li><strong>连接相机：</strong>A7M3 菜单设 <code>USB连接 → 电脑遥控</code>、<code>保存目的地 → 电脑+相机</code>，插 Type-C 线开机看到右上角亮绿点。</li>
+              <li><strong>选模式并按快门：</strong>在右侧选好合成模式，直接按相机快门连拍（每张间隔建议 &gt; 1.5 秒），左侧预览框会逐张实时刷新合成效果。</li>
+              <li><strong>自动出片：</strong>拍完停手等倒计时结束，或直接点<strong>「完成本组并立刻成片」</strong>，下方画廊同时生成 <strong>直出 JPEG</strong> 和 <strong>16-bit 无损 TIFF</strong>。</li>
+            </ol>
+          </div>
+          ${mInfo.html}
+          <div class="help-card">
+            <h4>📂 本地照片批量导入</h4>
+            <ul>
+              <li>底部「本地照片文件夹批量导入合成」直接原地流式读取，不复制文件、不爆内存。</li>
+              <li>均值 / 星轨 / 二次曝光均为 <strong>O(1) 恒定内存</strong>，几百张 .ARW 也可放心一键合成。</li>
+            </ul>
+          </div>
+        `;
+      } else {
+        const scObj = autoScenes.find(s => s.id === selectedSceneId) || { id: selectedSceneId, title: "一键场景", frames: 3 };
+        const meta = getSceneMeta(scObj);
+        const sceneBullets = (AUTO_SCENE_HELP[selectedSceneId] && AUTO_SCENE_HELP[selectedSceneId].zh)
+          || ["<strong>可随时微调：</strong>点击下方“张数 / EV步进 / 间隔”输入框即可按现场光线自定义。"];
+        return `
+          <div class="help-ctx-badge">当前板块：AutoPilot 自动版 · ${escapeHtml(meta.shortTitle)}</div>
+          <div class="help-card">
+            <h4>🤖 新手 4 步上手（自动控参版）</h4>
+            <ol>
+              <li><strong>相机转盘：</strong>把机身顶部转盘拧到 <strong>M 档</strong>（或 A 档），在右侧选择机身和镜头型号。</li>
+              <li><strong>远程调参：</strong>点<strong>「读取相机参数」</strong>同步当前 ISO / 光圈 / 快门，拖动横向滑块改完点<strong>「修改到相机」</strong>。</li>
+              <li><strong>自动测光：</strong>点<strong>「立即自动测光检验」</strong>：默认抓取景器画面（零快门损耗），自动看直方图判断过曝/欠曝，并按你选的「优先调整」自动微调参数。</li>
+              <li><strong>一键开拍：</strong>选中下方任意正方形场景卡片，点<strong>「一键自动拍摄并合成」</strong>，全程自动调曝光、连拍并输出成片。</li>
+            </ol>
+          </div>
+          <div class="help-card">
+            <h4>🎯 当前选中场景：${escapeHtml(meta.shortTitle)}</h4>
+            <ul>
+              <li><strong>默认配置：</strong>${escapeHtml(meta.shortDesc)}（${escapeHtml(meta.tag)}）。</li>
+              ${sceneBullets.map(b => `<li>${b}</li>`).join("")}
+            </ul>
+          </div>
+          <div class="help-card">
+            <h4>💡 测光方式与优先级怎么选？</h4>
+            <ul>
+              <li><strong>LiveView 实时取景：</strong>不消耗机械快门，白天和常规室内首选。</li>
+              <li><strong>RAW 试拍闭环：</strong>极暗夜景/星空下更精准。</li>
+              <li><strong>优先调整：</strong>上三脚架拍风光优先调<strong>快门</strong>；想锁死慢门速度就优先调 <strong>ISO</strong>；想控景深虚化可优先调<strong>光圈</strong>。</li>
+            </ul>
+          </div>
+        `;
+      }
+    }
+
+    function renderContextualHelp() {
+      const body = document.getElementById("helpBody");
+      const drawer = document.getElementById("helpDrawer");
+      if (!body || !drawer) return;
+
+      const nextHtml = buildContextualHelpHtml();
+      if (nextHtml === lastHelpHtml && body.innerHTML.trim().length > 0) return;
+      lastHelpHtml = nextHtml;
+
+      // If ? drawer is closed, swap silently (radial open animation will reveal it)
+      if (!drawer.classList.contains("open")) {
+        body.innerHTML = nextHtml;
+        return;
+      }
+
+      // If ? drawer is ALREADY open, smoothly morph its top edge height + cross-fade/glide text!
+      const startH = drawer.getBoundingClientRect().height;
+      if (helpMorphAnim) { try { helpMorphAnim.cancel(); } catch {} helpMorphAnim = null; }
+      if (helpTextAnim) { try { helpTextAnim.cancel(); } catch {} helpTextAnim = null; }
+
+      body.innerHTML = nextHtml;
+      drawer.style.height = "auto";
+      const maxH = window.innerHeight - 36;
+      const endH = Math.min(drawer.getBoundingClientRect().height, maxH);
+
+      const hBtn = document.getElementById("helpToggleBtn");
+      if (hBtn) {
+        const dr = drawer.getBoundingClientRect();
+        const tr = hBtn.getBoundingClientRect();
+        const rx = (tr.left + tr.width / 2) - dr.left;
+        const ry = (tr.top + tr.height / 2) - dr.top;
+        const maxY = Math.max(Math.abs(ry), Math.abs(Math.max(startH, endH) - ry));
+        const maxX = Math.max(Math.abs(rx), Math.abs(dr.width - rx));
+        drawer.style.setProperty("--rr", `${Math.ceil(Math.hypot(maxX, maxY)) + 24}px`);
+      }
+
+      const cs = getComputedStyle(document.documentElement);
+      const morphMs = Math.round((parseFloat(cs.getPropertyValue("--help-morph-duration")) || 0.42) * 1000);
+      const textMs = Math.round((parseFloat(cs.getPropertyValue("--help-text-duration")) || 0.38) * 1000);
+      const ease = cs.getPropertyValue("--help-morph-ease").trim() || "cubic-bezier(0.25, 0.1, 0.25, 1)";
+      const shiftPx = parseFloat(cs.getPropertyValue("--help-text-shift")) || 17;
+      const blurPx = parseFloat(cs.getPropertyValue("--help-text-blur")) || 7.5;
+
+      if (Math.abs(endH - startH) > 2) {
+        drawer.style.overflow = "hidden";
+        helpMorphAnim = drawer.animate(
+          [
+            { height: `${startH.toFixed(1)}px` },
+            { height: `${endH.toFixed(1)}px` }
+          ],
+          { duration: morphMs, easing: ease, fill: "forwards" }
+        );
+        helpMorphAnim.onfinish = () => {
+          drawer.style.height = "";
+          drawer.style.overflow = "";
+          if (helpMorphAnim) { helpMorphAnim.cancel(); helpMorphAnim = null; }
+        };
+      } else {
+        drawer.style.height = "";
+      }
+
+      helpTextAnim = body.animate(
+        [
+          { opacity: 0, transform: `translateY(${shiftPx}px)`, filter: `blur(${blurPx}px)` },
+          { opacity: 1, transform: "translateY(0px)", filter: "blur(0px)" }
+        ],
+        { duration: textMs, easing: ease }
+      );
+      helpTextAnim.onfinish = () => { helpTextAnim = null; };
+    }
+
+    /* ================================================================
+       7. LIVE STATUS POLLING, HISTOGRAM & GALLERY
+    ================================================================ */
+    function formatMeterVerdict(m) {
+      if (currentLang !== "en") return m.verdict_label || "";
+      const ev = typeof m.suggested_ev_delta === "number" ? (m.suggested_ev_delta >= 0 ? `+${m.suggested_ev_delta.toFixed(1)}` : m.suggested_ev_delta.toFixed(1)) : "0.0";
+      if (m.verdict === "high_contrast") return "High contrast (clipped highlights + crushed shadows — HDR bracket recommended)";
+      if (m.verdict === "overexposed") return `Overexposed / bright highlights (suggest ${ev} EV)`;
+      if (m.verdict === "underexposed") return `Underexposed / dark frame (suggest ${ev} EV)`;
+      if (m.verdict === "ok") return "Exposure looks good ✅ (ready to shoot)";
+      return m.verdict_label || "";
+    }
+
+    function formatHdrAdvice(rec) {
+      if (!rec) return "";
+      if (currentLang !== "en") return rec.text || "";
+      if (rec.frames >= 5) return `Suggest ${rec.frames} frames ±${rec.ev_step} EV (extreme dynamic range)`;
+      if (rec.ev_step >= 2.0) return `Suggest ${rec.frames} frames ±${rec.ev_step} EV (classic landscape HDR)`;
+      return `Moderate contrast — single shot or ${rec.frames} frames ±${rec.ev_step} EV`;
+    }
+
+    function renderHistogram(bins) {
+      const box = document.getElementById("histBox");
+      if (!bins || !bins.length) {
+        box.innerHTML = `<div style="width:100%;text-align:center;color:#64748b;font-size:11px;align-self:center;">${escapeHtml(t("histEmpty"))}</div>`;
+        return;
+      }
+      box.innerHTML = bins.map((v, i) => {
+        const pct = Math.max(4, Math.round(v * 100));
+        const color = i >= 30 ? "#ef4444" : (i <= 1 ? "#6366f1" : "#38bdf8");
+        return `<div class="hist-bar" style="height:${pct}%;background:${color};"></div>`;
+      }).join("");
+    }
+
+    function escapeHtml(s) {
+      return String(s || "")
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+
+    function fileBasename(p) { return p ? p.split("/").pop() : ""; }
+
+    function renderGallery(items) {
+      const key = currentLang + "|" + JSON.stringify(items.map(x => [x.session_id, x.jpeg_path, x.tiff_path]));
+      if (key === lastGalleryKey) return;
+      lastGalleryKey = key;
+
+      const grid = document.getElementById("galleryGrid");
+      if (!items.length) {
+        grid.innerHTML = `<div style="color:var(--muted);font-size:13px;">${escapeHtml(t("galleryEmpty"))}</div>`;
+        return;
+      }
+
+      const modeMap = (I18N[currentLang] && I18N[currentLang].modeLabels) || I18N.zh.modeLabels;
+      grid.innerHTML = items.map(item => {
+        const jpgName = fileBasename(item.jpeg_path);
+        const tifName = fileBasename(item.tiff_path);
+        const imgUrl = jpgName ? `/files/${encodeURIComponent(jpgName)}?t=${Date.now()}` : "";
+        const sid = item.session_id;
+        const safeSidJs = JSON.stringify(sid).replace(/"/g, "&quot;");
+        const modeTxt = modeMap[item.mode] || item.mode_label || item.mode;
+        return `
+          <div class="gal-item">
+            ${imgUrl ? `<a href="/files/${encodeURIComponent(jpgName)}" target="_blank"><img src="${imgUrl}" loading="lazy" /></a>` : ""}
+            <div class="gal-meta">
+              <div class="name">${escapeHtml(item.display_name || sid)}</div>
+              <div class="sub">${escapeHtml(modeTxt)} · ${escapeHtml(t("galleryFrames", { n: item.frame_count }))} · ${item.width}×${item.height} · ${item.total_process_sec}s</div>
+              <div class="gal-links">
+                ${jpgName ? `<a class="dl-jpg" href="/files/${encodeURIComponent(jpgName)}?download=1">${escapeHtml(t("dlJpgBtn"))}</a>` : ""}
+                ${tifName ? `<a class="dl-tif" href="/files/${encodeURIComponent(tifName)}?download=1">${escapeHtml(t("dlTifBtn"))}</a>` : ""}
+              </div>
+              <div class="gal-actions">
+                <button class="secondary" onclick="renameItem(${safeSidJs})">${escapeHtml(t("renameBtn"))}</button>
+                <button class="danger" onclick="deleteItem(${safeSidJs})">${escapeHtml(t("deleteBtn"))}</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderSmoothCountdown() {
+      const el = document.getElementById("statCountdown");
+      if (countdownTargetMs === null) { el.textContent = "--"; return; }
+      const remSec = Math.max(0, Math.ceil((countdownTargetMs - Date.now()) / 1000));
+      el.textContent = remSec > 0 ? `${remSec}s` : "0s";
+    }
+
+    function localizeSourceLabel(s) {
+      const raw = (s && s.camera_model) ? String(s.camera_model) : "";
+      if (currentLang !== "en") return raw;
+      if (raw.startsWith("文件夹监听")) return raw.replace("文件夹监听", "Folder Watcher");
+      if (raw.includes("未检测到相机")) return "No camera detected (connect Sony via USB-C)";
+      if (raw.includes("未安装")) return "gphoto2 not installed";
+      if (raw.includes("正在连接")) return "Connecting camera...";
+      return raw;
+    }
+
+    function applyStatusToUI(st) {
+      const srcs = st.sources || [];
+      const connected = srcs.some(s => s.connected);
+      const sourceErrors = srcs.map(s => s.last_error).filter(Boolean);
+      const ap = st.autopilot || {};
+      const labels = srcs.map(localizeSourceLabel).filter(Boolean).join(" + ") || t("ready");
+
+      let dotClass = "";
+      if (ap.running || st.status === "receiving" || st.status === "finalizing") dotClass = "busy";
+      else if (sourceErrors.length > 0 && !connected) dotClass = "err";
+      else if (connected) dotClass = "ok";
+
+      document.getElementById("connDot").className = "dot " + dotClass;
+      document.getElementById("connText").textContent = ap.running
+        ? t("autopilotActive", { task: ap.task_label || "" })
+        : labels;
+
+      const allErrors = [st.last_error, ...sourceErrors, ap.last_error].filter(Boolean);
+      const errEl = document.getElementById("errBanner");
+      if (allErrors.length > 0) {
+        errEl.style.display = "block";
+        errEl.textContent = "⚠️ " + allErrors.join(" | ");
+      } else {
+        errEl.style.display = "none";
+      }
+
+      // Sync active mode without disturbing ink animation on repeated polls
+      if (st.active_mode !== currentActiveMode || !document.querySelector(".mode-btn.active")) {
+        currentActiveMode = st.active_mode;
+        document.querySelectorAll(".mode-btn").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.mode === st.active_mode);
+        });
+        document.getElementById("doubleBlendBox").style.display = st.active_mode === "double" ? "block" : "none";
+        document.getElementById("panoProjBox").style.display = st.active_mode === "panorama" ? "block" : "none";
+        renderContextualHelp();
+      }
+      if (st.double_blend_mode && st.double_blend_mode !== currentDoubleBlend) {
+        currentDoubleBlend = st.double_blend_mode;
+        document.querySelectorAll("#doubleGrid .sq-tile").forEach(tile => {
+          tile.classList.toggle("active", tile.dataset.blend === st.double_blend_mode);
+        });
+      }
+      if (st.panorama_projection && st.panorama_projection !== currentPanoProj) {
+        currentPanoProj = st.panorama_projection;
+        document.querySelectorAll("#panoProjGrid .sq-tile").forEach(tile => {
+          tile.classList.toggle("active", tile.dataset.proj === st.panorama_projection);
+        });
+      }
+      const panoInfoEl = document.getElementById("panoProjLiveInfo");
+      if (panoInfoEl) {
+        panoInfoEl.textContent = (st.panorama_hfov_deg && st.panorama_projection_used)
+          ? t("panoProjLiveFmt", { fov: Math.round(st.panorama_hfov_deg), proj: st.panorama_projection_used })
+          : "";
+      }
+
+      const alignEl = document.getElementById("alignCheck");
+      if (document.activeElement !== alignEl) alignEl.checked = !!st.align_enabled;
+      const timeoutEl = document.getElementById("timeoutInput");
+      if (document.activeElement !== timeoutEl) timeoutEl.value = st.idle_timeout_sec;
+
+      const statusMap = {
+        idle: t("statusIdle"),
+        receiving: t("statusReceiving", { mode: st.session_mode || st.active_mode }),
+        finalizing: t("statusFinalizing"),
+        completed: t("statusCompleted"),
+        error: t("statusError"),
+      };
+      document.getElementById("statusBadge").textContent = statusMap[st.status] || st.status;
+      document.getElementById("statFrames").textContent =
+        st.batch_import_active && st.batch_import_total > 0
+          ? `${st.frame_count} / ${st.batch_import_total}`
+          : st.frame_count;
+      document.getElementById("statQueue").textContent = st.queue_size;
+      countdownTargetMs = (st.idle_countdown_sec !== null && st.idle_countdown_sec > 0)
+        ? Date.now() + st.idle_countdown_sec * 1000
+        : null;
+      renderSmoothCountdown();
+
+      const active = st.frame_count > 0 || st.queue_size > 0;
+      document.getElementById("finalizeBtn").disabled = !active;
+      document.getElementById("discardBtn").disabled = !active;
+      document.getElementById("startImportBtn").disabled = active || !!st.batch_import_active;
+
+      const liveImg = document.getElementById("liveImg");
+      const previewEmpty = document.getElementById("previewEmpty");
+      if (!st.has_live_preview) {
+        lastPreviewVersion = -1;
+        liveImg.style.display = "none";
+        liveImg.removeAttribute("src");
+        previewEmpty.style.display = "block";
+      } else if (st.preview_version !== lastPreviewVersion) {
+        lastPreviewVersion = st.preview_version;
+        liveImg.src = `/preview/live.jpg?v=${st.preview_version}&t=${Date.now()}`;
+        liveImg.style.display = "block";
+        previewEmpty.style.display = "none";
+      }
+
+      const logEl = document.getElementById("frameLog");
+      if (st.recent_frames && st.recent_frames.length) {
+        logEl.innerHTML = st.recent_frames
+          .slice().reverse()
+          .map(f => `<div>#${f.index} ${escapeHtml(f.filename)} · ${f.process_time_sec}s · ${escapeHtml(t("frameLogAlign"))}(dx=${f.align_dx}, dy=${f.align_dy}, ${f.align_angle_deg}°)</div>`)
+          .join("");
+      } else {
+        logEl.textContent = t("frameLogEmpty");
+      }
+
+      if (!autoScenes.length && ap.scenes && ap.scenes.length) {
+        autoScenes = ap.scenes;
+        renderScenes();
+        selectScene(autoScenes[0].id, null);
+      }
+      document.getElementById("autoStatusBadge").textContent = ap.running ? t("statusRunning") : t("statusIdleShort");
+      document.getElementById("autoProgressText").textContent = ap.progress_text || "";
+      document.getElementById("meterBtn").disabled = !!ap.running;
+      document.getElementById("startSceneBtn").disabled = !!ap.running;
+      document.getElementById("autoCancelBtn").disabled = !ap.running;
+
+      const lvImg = document.getElementById("liveviewImg");
+      const lvEmpty = document.getElementById("liveviewEmpty");
+      if (!ap.has_liveview) {
+        lastLiveviewVersion = -1;
+        lvImg.style.display = "none";
+        lvImg.removeAttribute("src");
+        lvEmpty.style.display = "block";
+      } else if (ap.liveview_version !== lastLiveviewVersion) {
+        lastLiveviewVersion = ap.liveview_version;
+        lvImg.src = `/preview/liveview.jpg?v=${ap.liveview_version}&t=${Date.now()}`;
+        lvImg.style.display = "block";
+        lvEmpty.style.display = "none";
+      }
+
+      if (ap.last_meter) {
+        const m = ap.last_meter;
+        renderHistogram(m.histogram);
+        document.getElementById("meterMeta").innerHTML = `
+          <div><strong>${escapeHtml(t("meterVerdictPrefix"))}</strong>${escapeHtml(formatMeterVerdict(m))}</div>
+          <div style="color:var(--muted);margin-top:3px;">
+            ${escapeHtml(t("meterStatsLine", {
+              med: (m.median_lum * 100).toFixed(0),
+              hi: m.clipped_hi_pct,
+              lo: m.clipped_lo_pct,
+              dr: m.dynamic_range_stops,
+            }))}
+          </div>
+          <div style="color:#7dd3fc;margin-top:3px;">
+            <strong>${escapeHtml(t("meterHdrPrefix"))}</strong>${escapeHtml(formatHdrAdvice(m.hdr_recommendation))}
+          </div>
+        `;
+      } else {
+        renderHistogram([]);
+        document.getElementById("meterMeta").textContent = t("meterMetaDefault");
+      }
+
+      document.getElementById("outDirHint").textContent = st.output_dir || "";
+      renderGallery(st.gallery || []);
+    }
+
+    async function pollStatus() {
+      try {
+        const res = await fetch("/api/status");
+        const st = await res.json();
+        lastStatusSnapshot = st;
+        applyStatusToUI(st);
+      } catch {
+        document.getElementById("connDot").className = "dot";
+        document.getElementById("connText").textContent = t("disconnected");
+      }
+    }
+
+    // Boot
+    applyThemeImmediate(currentThemeName);
+    setLanguage(currentLang);
+    pollStatus();
+    setInterval(pollStatus, 800);
+    setInterval(renderSmoothCountdown, 250);
+  </script>
+</body>
+</html>
