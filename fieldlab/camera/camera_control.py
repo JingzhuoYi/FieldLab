@@ -11,8 +11,8 @@ from contextlib import nullcontext
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-from .io_image import is_supported_image, wait_until_file_stable
-from .sources.gphoto_source import GPhoto2Source
+from ..core.io_image import is_supported_image, wait_until_file_stable
+from ..sources.gphoto_source import GPhoto2Source
 
 logger = logging.getLogger(__name__)
 

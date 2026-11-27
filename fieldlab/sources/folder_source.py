@@ -6,7 +6,7 @@ import time
 from pathlib import Path
 from typing import Set
 
-from ..io_image import is_supported_image, wait_until_file_stable
+from ..core.io_image import is_supported_image, wait_until_file_stable
 from .base import FrameCallback, FrameSource
 
 logger = logging.getLogger(__name__)

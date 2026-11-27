@@ -11,8 +11,8 @@ import numpy as np
 import tifffile
 from PIL import Image
 
-from fieldlab.autopilot import analyze_exposure
-from fieldlab.camera_control import (
+from fieldlab.camera.autopilot import analyze_exposure
+from fieldlab.camera.camera_control import (
     parse_gphoto_config_output,
     parse_shutter_seconds,
     pick_closest_ev_comp,
@@ -20,11 +20,11 @@ from fieldlab.camera_control import (
     pick_closest_iso,
     pick_closest_shutter,
 )
-from fieldlab.config import AppConfig
-from fieldlab.io_image import fit_aspect_cover
-from fieldlab.models import StackMode
-from fieldlab.pipeline import StreamingPipeline
-from fieldlab.simulator import CameraSimulator, generate_synthetic_frames
+from fieldlab.core.config import AppConfig
+from fieldlab.core.io_image import fit_aspect_cover
+from fieldlab.core.models import StackMode
+from fieldlab.core.pipeline import StreamingPipeline
+from fieldlab.camera.simulator import CameraSimulator, generate_synthetic_frames
 from fieldlab.sources import FolderWatcherSource
 from fieldlab.web import FieldLabWebServer
 

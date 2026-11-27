@@ -8,13 +8,13 @@ import time
 from pathlib import Path
 from typing import List
 
-from .autopilot import AutoPilotEngine
-from .camera_control import CameraController
-from .config import load_config
-from .io_image import is_supported_image
-from .models import StackMode
-from .pipeline import StreamingPipeline
-from .simulator import CameraSimulator
+from .camera.autopilot import AutoPilotEngine
+from .camera.camera_control import CameraController
+from .core.config import load_config
+from .core.io_image import is_supported_image
+from .core.models import StackMode
+from .core.pipeline import StreamingPipeline
+from .camera.simulator import CameraSimulator
 from .sources import FolderWatcherSource, FrameSource, GPhoto2Source
 from .web import FieldLabWebServer
 

@@ -16,8 +16,8 @@ from .align import FrameAligner
 from .config import AppConfig
 from .io_image import fit_aspect_cover, is_supported_image, load_image_float32, save_dual_outputs, save_preview_jpeg
 from .models import MODE_LABELS, FrameRecord, SessionResult, SessionStatus, StackMode
-from .processors import PANORAMA_PROJECTIONS, PanoramaProcessor, StreamingProcessor, create_processor
-from .processors.double_exposure import VALID_BLEND_MODES
+from ..processors import PANORAMA_PROJECTIONS, PanoramaProcessor, StreamingProcessor, create_processor
+from ..processors.double_exposure import VALID_BLEND_MODES
 
 logger = logging.getLogger(__name__)
 

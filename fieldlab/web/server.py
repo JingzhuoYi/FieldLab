@@ -13,12 +13,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import List, Optional
 
-from ..autopilot import AutoPilotEngine
-from ..camera_control import CameraController
-from ..config import AppConfig
-from ..models import StackMode
-from ..pipeline import StreamingPipeline
-from ..simulator import CameraSimulator
+from ..camera.autopilot import AutoPilotEngine
+from ..camera.camera_control import CameraController
+from ..core.config import AppConfig
+from ..core.models import StackMode
+from ..core.pipeline import StreamingPipeline
+from ..camera.simulator import CameraSimulator
 from ..sources.base import FrameSource
 
 logger = logging.getLogger(__name__)

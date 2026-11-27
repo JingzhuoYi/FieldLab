@@ -13,7 +13,7 @@ import cv2
 import numpy as np
 import tifffile
 
-from .models import StackMode
+from ..core.models import StackMode
 
 logger = logging.getLogger(__name__)
 

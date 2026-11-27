@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ..models import StackMode
+from ..core.models import StackMode
 from .base import StreamingProcessor
 from .double_exposure import DoubleExposureProcessor
 from .hdr_fusion import HDRFusionProcessor
