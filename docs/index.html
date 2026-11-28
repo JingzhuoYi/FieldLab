@@ -3633,7 +3633,7 @@
         .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
     }
 
-    function fileBasename(p) { return p ? p.split("/").pop() : ""; }
+    function fileBasename(p) { return p ? String(p).split(/[\\/]/).pop() : ""; }
 
     function renderGallery(items) {
       const key = currentLang + "|" + JSON.stringify(items.map(x => [x.session_id, x.jpeg_path, x.tiff_path]));

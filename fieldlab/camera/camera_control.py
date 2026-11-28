@@ -225,17 +225,23 @@ class CameraController:
     def _release_os_usb_lock(self) -> None:
         if not self.auto_release_usb_lock:
             return
+        sys_name = platform.system()
+        if sys_name == "Windows":
+            return
         targets = (
             ["ptpcamerad", "PTPCamera", "mscamerad-xpc", "icdd"]
-            if platform.system() == "Darwin"
+            if sys_name == "Darwin"
             else ["gvfs-gphoto2-volume-monitor", "gvfsd-gphoto2"]
         )
-        subprocess.run(
-            ["killall", "-9", *targets],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            check=False,
-        )
+        try:
+            subprocess.run(
+                ["killall", "-9", *targets],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=False,
+            )
+        except FileNotFoundError:
+            pass
 
     def _usb_guard(self):
         return self.gphoto_source.acquire_usb_control() if self.gphoto_source else nullcontext()

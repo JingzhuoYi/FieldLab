@@ -38,11 +38,25 @@
 
 ### 环境准备
 ```bash
+# macOS / Linux
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+
+# Windows (PowerShell)
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
 ```
-> 如需 USB 直连索尼相机，请先安装 [gphoto2](http://www.gphoto.org/)（macOS：`brew install gphoto2`；Linux：`sudo apt install gphoto2`）。
+> 如需在 macOS / Linux 上 USB 直连索尼相机，请先安装 [gphoto2](http://www.gphoto.org/)（macOS：`brew install gphoto2`；Linux：`sudo apt install gphoto2`）。
+
+### 平台支持说明
+
+| 平台 | 支持情况 | 使用方式 |
+| :--- | :--- | :--- |
+| **macOS / Linux** | 完整支持（USB 联机 + 远程控参 + 文件夹监听 + 批量导入） | 安装 `gphoto2` 后直接 `python run.py` |
+| **Windows** | 支持 Web 控制台、本地批量导入、原生选文件夹弹窗、文件夹实时监听 | 直接 `python run.py`（自动进入 `watch` 监听模式）；如需边拍边合成，可配合索尼官方 Imaging Edge Desktop 将照片存入 `data/incoming/` 目录 |
+| **iOS (iPhone / iPad)** | 作为**浏览器访问端**完整支持（不可在手机本地运行 Python） | 同一 Wi-Fi 下用 Safari 打开电脑端 `⚙` 中显示的局域网网址，即可远程看图、控参、保存成片到相册 |
 
 ### 1. 一键启动 Web 控制台（推荐）
 ```bash

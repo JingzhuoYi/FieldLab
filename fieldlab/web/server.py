@@ -286,17 +286,33 @@ class FieldLabWebServer:
                     return
 
                 if route == "/api/import/pick_folder":
-                    if platform.system() != "Darwin":
-                        self._send_json({"ok": False, "error": "仅 macOS 支持原生文件夹弹窗，请直接粘贴目录路径"})
-                        return
+                    sys_name = platform.system()
                     try:
-                        res = subprocess.run(
-                            ["osascript", "-e", 'POSIX path of (choose folder with prompt "选择要批量合成的照片文件夹")'],
-                            capture_output=True,
-                            text=True,
-                            timeout=60.0,
-                            check=False,
-                        )
+                        if sys_name == "Darwin":
+                            res = subprocess.run(
+                                ["osascript", "-e", 'POSIX path of (choose folder with prompt "选择要批量合成的照片文件夹")'],
+                                capture_output=True,
+                                text=True,
+                                timeout=60.0,
+                                check=False,
+                            )
+                        elif sys_name == "Windows":
+                            ps_cmd = (
+                                "Add-Type -AssemblyName System.Windows.Forms; "
+                                "$f = New-Object System.Windows.Forms.FolderBrowserDialog; "
+                                "$f.Description = '选择要批量合成的照片文件夹'; "
+                                "if ($f.ShowDialog() -eq 'OK') { Write-Output $f.SelectedPath }"
+                            )
+                            res = subprocess.run(
+                                ["powershell", "-NoProfile", "-Command", ps_cmd],
+                                capture_output=True,
+                                text=True,
+                                timeout=60.0,
+                                check=False,
+                            )
+                        else:
+                            self._send_json({"ok": False, "error": "当前系统不支持原生弹窗，请直接粘贴本地文件夹路径"})
+                            return
                         chosen = res.stdout.strip()
                         if res.returncode == 0 and chosen:
                             self._send_json({"ok": True, "folder": chosen})
