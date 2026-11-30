@@ -50,7 +50,7 @@
       --theme-wave-duration: 1.30s;
       --theme-wave-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
       --tab-slide-duration: 1.20s;
-      --tab-slide-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+      --tab-slide-ease: cubic-bezier(0.65, 0, 0.35, 1);
       --help-morph-duration: 0.42s;
       --help-text-duration: 0.38s;
       --help-morph-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
@@ -179,11 +179,14 @@
       margin: 0 0 16px;
       padding: 4px;
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(3, 1fr);
       gap: 6px;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 12px;
+    }
+    @media (max-width: 680px) {
+      ul.module-nav { grid-template-columns: 1fr; }
     }
     ul.module-nav li { margin: 0; padding: 0; }
     ul.module-nav li button {
@@ -214,10 +217,15 @@
     .tab-stage {
       position: relative;
       overflow: hidden;
+      width: 100%;
     }
-    .tab-panel { display: none; }
+    .tab-panel { display: none; width: 100%; }
     .tab-panel.active { display: block; }
-    .tab-panel.sliding { display: block; }
+    .tab-panel.sliding {
+      display: block;
+      background: var(--bg);
+      will-change: transform, opacity;
+    }
 
     .grid {
       display: grid;
@@ -584,17 +592,107 @@
     }
     .scene-custom label { display: inline-flex; align-items: center; gap: 4px; }
 
-    .import-box { margin-top: 16px; }
-    .import-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .import-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
     .import-row input[type="text"] {
       flex: 1;
-      min-width: 240px;
+      min-width: 180px;
       background: var(--bg);
       border: 1px solid var(--border);
       color: var(--text);
       border-radius: 8px;
-      padding: 9px 10px;
-      font-size: 13px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+    }
+    .thumb-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding: 7px 10px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-size: 12px;
+    }
+    .thumb-toolbar-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .thumb-mini-btn {
+      background: var(--sec-btn-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .thumb-mini-btn:hover, .thumb-mini-btn.active { border-color: var(--accent); background: var(--accent-soft); }
+    .thumb-zoom-wrap { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 11px; }
+    .thumb-zoom-wrap input[type="range"] { width: 96px; accent-color: var(--accent); cursor: pointer; }
+    .thumb-zoom-badge { min-width: 30px; text-align: center; font-weight: 700; color: var(--text); font-size: 11px; }
+    .thumb-grid {
+      display: grid;
+      grid-template-columns: repeat(var(--thumb-cols, 4), var(--thumb-card-w, minmax(0, 1fr)));
+      justify-content: start;
+      gap: 9px;
+      max-height: 430px;
+      overflow-y: auto;
+      padding: 2px;
+    }
+    @media (max-width: 560px) {
+      .thumb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .thumb-empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 46px 16px;
+      color: var(--muted);
+      font-size: 12.5px;
+      background: var(--card-2);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+    }
+    .thumb-card {
+      position: relative;
+      background: var(--card-2);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.15s ease, border-color 0.18s ease;
+    }
+    .thumb-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .thumb-card.selected { border-color: var(--accent); background: var(--accent-soft); }
+    .thumb-img-wrap { position: relative; width: 100%; aspect-ratio: 3 / 2; background: #07090d; overflow: hidden; }
+    .thumb-img-wrap img, .thumb-img-wrap svg {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+    .thumb-card:not(.selected) .thumb-img-wrap img,
+    .thumb-card:not(.selected) .thumb-img-wrap svg { opacity: 0.72; }
+    .thumb-card:hover .thumb-img-wrap img,
+    .thumb-card:hover .thumb-img-wrap svg { opacity: 1; transform: scale(1.03); }
+    .thumb-check {
+      position: absolute; top: 6px; left: 6px; min-width: 22px; height: 22px; padding: 0 5px;
+      border-radius: 999px; background: rgba(10, 10, 14, 0.72); border: 1.5px solid rgba(255, 255, 255, 0.6);
+      color: #fff; font-size: 10.5px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+      backdrop-filter: blur(4px);
+    }
+    .thumb-card.selected .thumb-check { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+    .thumb-ext {
+      position: absolute; top: 6px; right: 6px; font-size: 9.5px; font-weight: 700;
+      padding: 1px 5px; border-radius: 5px; background: rgba(10, 10, 14, 0.72); color: #e4e4e7;
+    }
+    .thumb-meta { padding: 6px 7px; line-height: 1.3; }
+    .thumb-name { font-size: 11px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .thumb-sub { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+    .thumb-summary {
+      margin-top: 10px; padding: 8px 10px; border-radius: 8px;
+      background: var(--card-2); border: 1px solid var(--border);
+      font-size: 11.5px; color: var(--muted);
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
     }
 
     /* Shared Gallery */
@@ -900,7 +998,6 @@
     <header>
       <div class="brand">
         <h1 id="brandTitle" data-i18n="brandTitle">FieldLab · 荒野暗房</h1>
-        <p id="brandSub" data-i18n="brandSub">边拍 · 边存卡 · 边对齐预处理 · 自动输出 16-bit 无损 TIFF + 直出 JPEG</p>
       </div>
       <div class="pill">
         <span id="connDot" class="dot"></span>
@@ -910,7 +1007,7 @@
 
     <div id="errBanner" class="err-banner"></div>
 
-    <!-- Top Left / Right <ul> Switcher -->
+    <!-- Top 3-Section Switcher -->
     <ul class="module-nav" role="tablist">
       <li>
         <button id="tabBtnManual" class="active" onclick="switchTab('manual')">
@@ -921,7 +1018,13 @@
       <li>
         <button id="tabBtnAuto" onclick="switchTab('auto')">
           <span data-i18n="tabAutoTitle">AutoPilot · 自动版</span>
-          <small data-i18n="tabAutoSub">网页改相机参数 · 实时取景自动测光 · 一键拍摄合成</small>
+          <small data-i18n="tabAutoSub">网页改相机参数 · 自动测光 · 一键拍</small>
+        </button>
+      </li>
+      <li>
+        <button id="tabBtnImport" onclick="switchTab('import')">
+          <span data-i18n="tabImportTitle">BatchLab · 导入版</span>
+          <small data-i18n="tabImportSub">本地目录 · 按模式合成</small>
         </button>
       </li>
     </ul>
@@ -1079,21 +1182,6 @@
               <li data-i18n-html="rawTipHtml"><strong>RAW 建议：</strong>日常推荐压缩 RAW；星空/星轨建议未压缩 RAW。点击左下角 <strong>?</strong> 查看当前模式详细指南。</li>
             </ul>
           </div>
-        </div>
-      </div>
-
-      <!-- Zero-Copy Local Folder Batch Importer -->
-      <div class="card import-box">
-        <h2><span id="importTitle" data-i18n="importTitle">本地照片文件夹批量导入合成</span></h2>
-        <div class="import-row">
-          <input type="text" id="importFolderInput" data-i18n-placeholder="importFolderPlaceholder" placeholder="输入或选择本地照片目录路径，例如 /Users/.../旅行照片" />
-          <button class="secondary" onclick="pickImportFolder()" data-i18n="pickFolderBtn">📁 选择文件夹</button>
-          <button class="secondary" onclick="scanImportFolder()" data-i18n="scanFolderBtn">🔍 扫描统计</button>
-          <button id="startImportBtn" class="primary" style="padding:9px 14px;font-size:13px;" onclick="startImportFolder()" data-i18n="startImportBtn">按当前模式导入合成</button>
-        </div>
-        <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:12px;color:var(--muted);">
-          <label><input type="checkbox" id="importRecursiveCheck" /> <span data-i18n="importRecursiveLbl">包含子文件夹</span></label>
-          <span id="importScanSummary" data-i18n="importSummaryDefault">零拷贝原地流式读取：均值 / 星轨 / 二次曝光为 O(1) 恒定内存，可放心处理大批 .ARW。</span>
         </div>
       </div>
     </section>
@@ -1255,6 +1343,171 @@
         </div>
       </div>
     </section>
+
+    <!-- ==================== TAB 3: BATCHLAB LOCAL IMPORT ==================== -->
+    <section id="panelImport" class="tab-panel">
+      <div class="warn-strip" data-i18n-html="importWarnStrip">
+        📂 <strong>轻选 · 零拷贝合成：</strong>加载本地目录的轻量缩略图，选择本次要合成的照片，在右侧选好合成模式即可一键输出。
+      </div>
+
+      <div class="grid">
+        <!-- Left: Local Folder + Lightweight Thumbnail Selector -->
+        <div class="card">
+          <h2>
+            <span data-i18n="importCardTitle">本地目录图片挑选</span>
+            <span id="importSelectedBadge" style="font-size:12px;color:var(--tip-strong);font-weight:600;">已选 0 / 0 张</span>
+          </h2>
+
+          <div class="import-row">
+            <input type="text" id="importFolderInput" data-i18n-placeholder="importFolderPlaceholder" placeholder="输入或选择本地照片目录路径，例如 /Users/.../旅行照片" />
+            <button class="secondary" onclick="pickImportFolder()" data-i18n="pickFolderBtn">📁 选择文件夹</button>
+            <button class="secondary" onclick="scanImportFolder()" data-i18n="scanFolderBtn">🔍 扫描缩略图</button>
+          </div>
+
+          <div class="thumb-toolbar">
+            <div class="thumb-toolbar-group">
+              <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;color:var(--muted);">
+                <input type="checkbox" id="importRecursiveCheck" />
+                <span data-i18n="importRecursiveLbl">包含子文件夹</span>
+              </label>
+              <button class="thumb-mini-btn" onclick="selectAllImportThumbs()" data-i18n="importSelAll">全选</button>
+              <button class="thumb-mini-btn" onclick="invertImportThumbs()" data-i18n="importSelInvert">反选</button>
+              <button class="thumb-mini-btn" onclick="clearImportSelection()" data-i18n="importSelClear">清空</button>
+            </div>
+            <div class="thumb-toolbar-group thumb-zoom-wrap">
+              <span data-i18n="importZoomLbl">缩放</span>
+              <span style="font-size:10px;opacity:0.75;">▫</span>
+              <input type="range" id="importThumbZoom" min="0" max="100" step="1" value="50" oninput="onImportThumbZoom(this.value)" />
+              <span style="font-size:13px;opacity:0.85;">◻</span>
+              <span id="importThumbColsBadge" class="thumb-zoom-badge">4列</span>
+            </div>
+          </div>
+
+          <div id="importThumbGrid" class="thumb-grid" style="--thumb-cols: 4; --thumb-card-w: calc((100% - 27px) / 4);">
+            <div class="thumb-empty" data-i18n="importThumbEmpty">点击上方「📁 选择文件夹」或粘贴路径后点「🔍 扫描缩略图」，即可加载轻量缩略图并勾选要合成的照片。</div>
+          </div>
+
+          <div class="thumb-summary">
+            <span id="importScanSummary" data-i18n="importSummaryDefault">零拷贝原地流式读取：均值 / 星轨 / 二次曝光为 O(1) 恒定内存，可放心处理大批 .ARW。</span>
+            <span style="font-size:11px;opacity:0.85;" data-i18n="importHintShift">支持 Shift + 点击连选</span>
+          </div>
+        </div>
+
+        <!-- Right: Full Synthesis Modes & Controls -->
+        <div class="card">
+          <h2 data-i18n="modePanelTitle">合成模式与控制</h2>
+          <div class="modes" id="importModeGrid">
+            <button class="mode-btn active" data-mode="mean" onclick="setImportMode('mean', this)">
+              <span class="title" data-i18n="modeMeanTitle">🌊 均值慢门 / 降噪</span>
+              <span class="desc" data-i18n="modeMeanDesc">模拟 ND 滤镜拉丝水流/流云</span>
+            </button>
+            <button class="mode-btn" data-mode="hdr" onclick="setImportMode('hdr', this)">
+              <span class="title" data-i18n="modeHdrTitle">🌅 大光比 HDR 合成</span>
+              <span class="desc" data-i18n="modeHdrDesc">物理线性合并，日落逆光无黑圈</span>
+            </button>
+            <button class="mode-btn" data-mode="max" onclick="setImportMode('max', this)">
+              <span class="title" data-i18n="modeMaxTitle">✨ 星轨 / 车轨变亮</span>
+              <span class="desc" data-i18n="modeMaxDesc">最大值叠加，逐张生长光轨</span>
+            </button>
+            <button class="mode-btn" data-mode="median" onclick="setImportMode('median', this)">
+              <span class="title" data-i18n="modeMedianTitle">🚶 中位数去路人</span>
+              <span class="desc" data-i18n="modeMedianDesc">自动擦除景区移动人群</span>
+            </button>
+            <button class="mode-btn" data-mode="double" onclick="setImportMode('double', this)">
+              <span class="title" data-i18n="modeDoubleTitle">🎨 二次 / 多重曝光融合</span>
+              <span class="desc" data-i18n="modeDoubleDesc">拍摄 2 次或多次创意叠合</span>
+            </button>
+            <button class="mode-btn mode-beta" data-mode="panorama" onclick="setImportMode('panorama', this)">
+              <span class="title" data-i18n="modePanoTitle">🏞️ 全景接片合成（不成熟）</span>
+              <span class="desc" data-i18n="modePanoDesc">多张自动无缝拼接 + 裁黑边</span>
+            </button>
+          </div>
+
+          <div id="importDoubleBlendBox" style="display:none;">
+            <div class="sq-section-label" data-i18n="doubleBlendLabel">二次曝光融合方式：</div>
+            <div class="square-grid doubles" id="importDoubleGrid">
+              <div class="sq-tile active" data-blend="screen" onclick="selectImportDoubleBlend('screen', this)">
+                <div class="sq-title" data-i18n="blendScreenTitle">滤色 Screen</div>
+                <div class="sq-desc" data-i18n-html="blendScreenDesc">胶片经典重曝<br />暗剪影填满光斑</div>
+                <div class="sq-tag" data-i18n="blendScreenTag">推荐 · 稍欠曝</div>
+              </div>
+              <div class="sq-tile" data-blend="average" onclick="selectImportDoubleBlend('average', this)">
+                <div class="sq-title" data-i18n="blendAvgTitle">透明叠化 Average</div>
+                <div class="sq-desc" data-i18n-html="blendAvgDesc">50% 梦幻叠加<br />适合分身/转场</div>
+                <div class="sq-tag" data-i18n="blendAvgTag">百搭 · 正常曝光</div>
+              </div>
+              <div class="sq-tile" data-blend="multiply" onclick="selectImportDoubleBlend('multiply', this)">
+                <div class="sq-title" data-i18n="blendMulTitle">正片叠底 Multiply</div>
+                <div class="sq-desc" data-i18n-html="blendMulDesc">白底版画剪影<br />白处透出纹理</div>
+                <div class="sq-tag" data-i18n="blendMulTag">白底 · 稍提亮</div>
+              </div>
+            </div>
+          </div>
+
+          <div id="importPanoProjBox" style="display:none;">
+            <div class="sq-section-label" data-i18n="panoProjLabel">全景投影方式（可拍完后随时切换实时预览）：</div>
+            <div class="square-grid doubles" id="importPanoProjGrid">
+              <div class="sq-tile active" data-proj="auto" onclick="selectImportPanoProj('auto', this)">
+                <div class="sq-title" data-i18n="projAutoTitle">智能推荐 Auto</div>
+                <div class="sq-desc" data-i18n-html="projAutoDesc">按视角自动切换<br />省心抑制畸变</div>
+                <div class="sq-tag" data-i18n="projAutoTag">默认 · 推荐</div>
+              </div>
+              <div class="sq-tile" data-proj="panini" onclick="selectImportPanoProj('panini', this)">
+                <div class="sq-title" data-i18n="projPaniniTitle">帕尼尼 Panini</div>
+                <div class="sq-desc" data-i18n-html="projPaniniDesc">竖线笔直不弯<br />边缘拉伸极小</div>
+                <div class="sq-tag" data-i18n="projPaniniTag">建筑 / 超广首选</div>
+              </div>
+              <div class="sq-tile" data-proj="rectilinear" onclick="selectImportPanoProj('rectilinear', this)">
+                <div class="sq-title" data-i18n="projRectTitle">透视 Rectilinear</div>
+                <div class="sq-desc" data-i18n-html="projRectDesc">横竖直线全直<br />真实广角镜头感</div>
+                <div class="sq-tag" data-i18n="projRectTag">≤110° 建筑室内</div>
+              </div>
+              <div class="sq-tile" data-proj="cylindrical" onclick="selectImportPanoProj('cylindrical', this)">
+                <div class="sq-title" data-i18n="projCylTitle">圆柱 Cylindrical</div>
+                <div class="sq-desc" data-i18n-html="projCylDesc">竖线笔直<br />无极水平横摇</div>
+                <div class="sq-tag" data-i18n="projCylTag">宽广风光 / 360°</div>
+              </div>
+              <div class="sq-tile" data-proj="equirect" onclick="selectImportPanoProj('equirect', this)">
+                <div class="sq-title" data-i18n="projEquiTitle">球面 Equirect</div>
+                <div class="sq-desc" data-i18n-html="projEquiDesc">天地视野均衡<br />360°×180° 标准</div>
+                <div class="sq-tag" data-i18n="projEquiTag">多排 / 大俯仰</div>
+              </div>
+              <div class="sq-tile" data-proj="stereographic" onclick="selectImportPanoProj('stereographic', this)">
+                <div class="sq-title" data-i18n="projStereoTitle">球极 Stereographic</div>
+                <div class="sq-desc" data-i18n-html="projStereoDesc">保形不拉扁<br />戏剧广角张力</div>
+                <div class="sq-tag" data-i18n="projStereoTag">超大视角 / 创意</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="controls-row" style="justify-content:center;text-align:center;">
+            <label>
+              <input type="checkbox" id="importAlignCheck" checked />
+              <span data-i18n="alignCheckLbl">自动透视微抖对齐</span>
+            </label>
+            <label>
+              <span data-i18n="importOrderLbl">合成顺序</span>
+              <select id="importOrderSelect">
+                <option value="name" data-i18n="importOrderName">按文件名排序</option>
+                <option value="picked" data-i18n="importOrderPicked">按勾选顺序</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="btn-row">
+            <button id="startImportBtn" class="primary" onclick="startImportFolder()" data-i18n="startImportBtn">按当前模式导入合成</button>
+            <button class="danger" onclick="clearImportSelection()" data-i18n="importSelClear">清空</button>
+          </div>
+
+          <div class="tip-card">
+            <ul data-i18n-html="importTipListHtml">
+              <li><strong>原地读取：</strong>不复制文件，可放心勾选多张。</li>
+              <li><strong>多组照片不用建子目录：</strong>同一大目录里可直接勾出本次要合成的几张。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
     </div><!-- /#tabStage -->
 
     <!-- ==================== SHARED GALLERY ==================== -->
@@ -1371,7 +1624,9 @@
         tabManualTitle: "FieldLab · 手动版",
         tabManualSub: "机身手动按快门，后台接收合成",
         tabAutoTitle: "AutoPilot · 自动版",
-        tabAutoSub: "网页改相机参数 · 实时取景自动测光 · 一键拍摄合成",
+        tabAutoSub: "网页改相机参数 · 自动测光 · 一键拍",
+        tabImportTitle: "BatchLab · 导入版",
+        tabImportSub: "本地目录 · 按模式合成",
 
         manualWarnStrip: "⏱ <strong>间隔拍摄提醒：</strong>连拍或间隔拍摄时，建议单张快门间隔<strong>大于照片传输时间（至少 &gt; 1 秒，推荐 1.5–2 秒）</strong>，避免相机缓存堆积或在极端传输间隙漏帧。",
         livePreviewTitle: "实时合成预览",
@@ -1442,10 +1697,22 @@
         discardBtn: "丢弃",
         rawTipHtml: "<strong>RAW 建议：</strong>日常推荐压缩 RAW；星空/星轨建议未压缩 RAW。点击左下角 <strong>?</strong> 查看当前模式详细指南。",
 
+        importWarnStrip: "📂 <strong>轻选 · 零拷贝合成：</strong>加载本地目录的轻量缩略图，选择本次要合成的照片，在右侧选好合成模式即可一键输出。",
+        importCardTitle: "本地目录图片挑选",
+        importSelAll: "全选",
+        importSelInvert: "反选",
+        importSelClear: "清空",
+        importZoomLbl: "缩放",
+        importThumbEmpty: "点击上方「📁 选择文件夹」或粘贴路径后点「🔍 扫描缩略图」，即可加载轻量缩略图并勾选要合成的照片。",
+        importHintShift: "支持 Shift + 点击连选",
+        importOrderLbl: "合成顺序",
+        importOrderName: "按文件名排序",
+        importOrderPicked: "按勾选顺序",
+        importTipListHtml: "<li><strong>原地读取：</strong>不复制文件，可放心勾选多张。</li><li><strong>多组照片不用建子目录：</strong>同一大目录里可直接勾出本次要合成的几张。</li>",
         importTitle: "本地照片文件夹批量导入合成",
         importFolderPlaceholder: "输入或选择本地照片目录路径，例如 /Users/.../旅行照片",
         pickFolderBtn: "📁 选择文件夹",
-        scanFolderBtn: "🔍 扫描统计",
+        scanFolderBtn: "🔍 扫描缩略图",
         startImportBtn: "按当前模式导入合成",
         importRecursiveLbl: "包含子文件夹",
         importSummaryDefault: "零拷贝原地流式读取：均值 / 星轨 / 二次曝光为 O(1) 恒定内存，可放心处理大批 .ARW。",
@@ -1574,9 +1841,11 @@
         autopilotActive: "AutoPilot Running: {task}",
 
         tabManualTitle: "FieldLab · Manual",
-        tabManualSub: "Press camera shutter, auto-ingest & synthesize",
+        tabManualSub: "Press camera shutter, auto-ingest & stack",
         tabAutoTitle: "AutoPilot · Auto",
-        tabAutoSub: "Remote settings · LiveView auto-meter · One-click shoot",
+        tabAutoSub: "Remote settings · Auto-meter · One-click",
+        tabImportTitle: "BatchLab · Import",
+        tabImportSub: "Local folder · Stack by mode",
 
         manualWarnStrip: "⏱ <strong>Interval Reminder:</strong> When shooting bursts or intervals, keep the shutter interval <strong>longer than transfer time (at least &gt; 1s, recommended 1.5–2s)</strong> to avoid camera buffer buildup or dropped frames.",
         livePreviewTitle: "Live Composite Preview",
@@ -1647,10 +1916,22 @@
         discardBtn: "Discard",
         rawTipHtml: "<strong>RAW Tip:</strong> Compressed RAW is ideal for daily shoots; use Uncompressed RAW for stars/trails. Click <strong>?</strong> at bottom-left for a detailed guide.",
 
+        importWarnStrip: "📂 <strong>Lightweight Picker:</strong> Loads fast local thumbnails — pick the photos to stack, choose a synthesis mode on the right, and export.",
+        importCardTitle: "Local Photo Picker",
+        importSelAll: "All",
+        importSelInvert: "Invert",
+        importSelClear: "Clear",
+        importZoomLbl: "Size",
+        importThumbEmpty: "Click \"📁 Browse Folder\" or paste a path and click \"🔍 Scan Thumbs\" to load lightweight thumbnails and pick photos.",
+        importHintShift: "Shift + Click for range select",
+        importOrderLbl: "Order",
+        importOrderName: "By Filename",
+        importOrderPicked: "By Pick Order",
+        importTipListHtml: "<li><strong>In-Place Streaming:</strong> Zero file copies — safely select large batches.</li><li><strong>No Subfolders Needed:</strong> Cherry-pick any subset directly from one trip folder.</li>",
         importTitle: "Batch Import Local Photo Folder",
         importFolderPlaceholder: "Enter or browse a local photo folder, e.g. /Users/.../TripPhotos",
         pickFolderBtn: "📁 Browse Folder",
-        scanFolderBtn: "🔍 Scan Folder",
+        scanFolderBtn: "🔍 Scan Thumbs",
         startImportBtn: "Import & Stack in Current Mode",
         importRecursiveLbl: "Include Subfolders",
         importSummaryDefault: "Zero-copy in-place streaming: Mean / Max / Double run in O(1) constant RAM for large .ARW batches.",
@@ -1786,6 +2067,12 @@
     let currentActiveMode = "mean";
     let currentDoubleBlend = "screen";
     let currentPanoProj = "auto";
+    let currentImportMode = "mean";
+    let currentImportDoubleBlend = "screen";
+    let currentImportPanoProj = "auto";
+    let importThumbItems = [];
+    let importSelectedPaths = [];
+    let lastClickedThumbIdx = -1;
     let currentLang = localStorage.getItem("ps_lang") || "zh";
     let currentThemeName = localStorage.getItem("ps_theme") || "c01_crimson_noir";
     let lastPreviewVersion = -1;
@@ -1829,87 +2116,144 @@
 
     let tabSlideAnims = [];
     let tabSlideToken = 0;
+    const TAB_ORDER = ["manual", "auto", "import"];
+    const TAB_BTN_MAP = { manual: "tabBtnManual", auto: "tabBtnAuto", import: "tabBtnImport" };
+    const TAB_PANEL_MAP = { manual: "panelManual", auto: "panelAuto", import: "panelImport" };
+
+    function getLivePanelTransform(el) {
+      const visible = !!(el && (el.classList.contains("active") || el.classList.contains("sliding")));
+      if (!visible) return { visible: false, tx: 0, op: 1 };
+      const cs = getComputedStyle(el);
+      let tx = 0;
+      if (cs.transform && cs.transform !== "none") {
+        try {
+          tx = new DOMMatrixReadOnly(cs.transform).m41 || 0;
+        } catch {
+          const m = cs.transform.match(/matrix\(([^)]+)\)/);
+          if (m) tx = parseFloat(m[1].split(",")[4]) || 0;
+        }
+      }
+      const op = parseFloat(cs.opacity);
+      return { visible: true, tx, op: Number.isFinite(op) ? op : 1 };
+    }
+
+    function resetAllTabPanels(keepActiveEl) {
+      Object.values(TAB_PANEL_MAP).forEach(id => {
+        const p = document.getElementById(id);
+        if (!p) return;
+        p.classList.remove("active", "sliding");
+        p.style.position = "";
+        p.style.top = "";
+        p.style.left = "";
+        p.style.width = "";
+        p.style.zIndex = "";
+        p.style.pointerEvents = "";
+      });
+      if (keepActiveEl) keepActiveEl.classList.add("active");
+    }
+
+    function getLiveCameraIdx(stageW, fallbackIdx) {
+      for (let i = 0; i < TAB_ORDER.length; i++) {
+        const p = document.getElementById(TAB_PANEL_MAP[TAB_ORDER[i]]);
+        if (p && p.classList.contains("sliding")) {
+          const live = getLivePanelTransform(p);
+          if (live.visible && stageW > 0) return i - (live.tx / stageW);
+        }
+      }
+      return fallbackIdx;
+    }
 
     function switchTab(tab) {
-      if (tab === activeTab) {
+      if (!TAB_PANEL_MAP[tab]) tab = "manual";
+      const targetBtn = document.getElementById(TAB_BTN_MAP[tab]);
+      activateWithInkFill(targetBtn, document.querySelectorAll("ul.module-nav button"));
+
+      if (tab === activeTab && tabSlideAnims.length === 0) {
         renderContextualHelp();
         return;
       }
+
       const prevTab = activeTab;
+      const fromIdx = TAB_ORDER.indexOf(prevTab);
+      const toIdx = TAB_ORDER.indexOf(tab);
       activeTab = tab;
-      const targetBtn = document.getElementById(tab === "manual" ? "tabBtnManual" : "tabBtnAuto");
-      activateWithInkFill(targetBtn, document.querySelectorAll("ul.module-nav button"));
 
       const stage = document.getElementById("tabStage");
-      const outEl = document.getElementById(prevTab === "manual" ? "panelManual" : "panelAuto");
-      const inEl = document.getElementById(tab === "manual" ? "panelManual" : "panelAuto");
+      const panels = TAB_ORDER.map(k => document.getElementById(TAB_PANEL_MAP[k]));
+      const inEl = panels[toIdx];
+      if (!stage || !inEl || panels.some(p => !p)) return;
 
-      // Cancel any in-flight tab slide cleanly
+      const stageRect = stage.getBoundingClientRect();
+      const stageW = stageRect.width || inEl.offsetWidth || 800;
+      const startH = stageRect.height || panels[fromIdx].offsetHeight;
+      const liveCamIdx = getLiveCameraIdx(stageW, fromIdx);
+      const liveOps = panels.map(p => {
+        const s = getLivePanelTransform(p);
+        return s.visible ? s.op : null;
+      });
+
       tabSlideAnims.forEach(a => { try { a.cancel(); } catch {} });
       tabSlideAnims = [];
       const token = ++tabSlideToken;
+      resetAllTabPanels(null);
 
       const cs = getComputedStyle(document.documentElement);
-      const durationSec = parseFloat(cs.getPropertyValue("--tab-slide-duration")) || 1.20;
-      const durationMs = Math.round(durationSec * 1000);
-      const ease = cs.getPropertyValue("--tab-slide-ease").trim() || "cubic-bezier(0.25, 0.1, 0.25, 1)";
+      const baseSec = parseFloat(cs.getPropertyValue("--tab-slide-duration")) || 1.20;
+      const ease = cs.getPropertyValue("--tab-slide-ease").trim() || "cubic-bezier(0.65, 0, 0.35, 1)";
       const minOp = 1 - 0.35;
 
-      // manual -> auto: dir = 1 (slide left); auto -> manual: dir = -1 (slide right)
-      const dir = (prevTab === "manual" && tab === "auto") ? 1 : -1;
+      // Multi-section sublinear duration: t * sqrt(n + 1) where n = skipped intermediate sections
+      const fullStepDist = Math.abs(toIdx - fromIdx);
+      const skippedN = Math.max(0, fullStepDist - 1);
+      const fullDurSec = skippedN > 0 ? baseSec * Math.sqrt(skippedN + 1) : baseSec;
+      const remDist = Math.abs(toIdx - liveCamIdx);
+      const scale = fullStepDist > 0 ? Math.min(1, Math.max(0.22, remDist / fullStepDist)) : 1;
+      const durationMs = Math.max(120, Math.round(fullDurSec * scale * 1000));
 
-      // Measure start & end heights for smooth stage height transition
-      const startH = stage.getBoundingClientRect().height || outEl.offsetHeight;
-      outEl.classList.remove("active");
-      outEl.classList.add("sliding");
-      inEl.classList.add("sliding");
-      inEl.style.position = "relative";
-      inEl.style.width = "100%";
-      outEl.style.position = "absolute";
-      outEl.style.top = "0";
-      outEl.style.left = "0";
-      outEl.style.width = "100%";
+      panels.forEach((p, i) => {
+        p.classList.add("sliding");
+        p.style.position = "absolute";
+        p.style.top = "0";
+        p.style.left = "0";
+        p.style.width = "100%";
+        p.style.zIndex = i === toIdx ? "2" : "1";
+        p.style.pointerEvents = i === toIdx ? "auto" : "none";
+      });
       const endH = inEl.offsetHeight;
 
-      stage.style.height = `${startH}px`;
+      stage.style.transition = "none";
+      stage.style.height = `${startH.toFixed(1)}px`;
+      stage.offsetHeight;
       stage.style.transition = `height ${durationMs}ms ${ease}`;
-      stage.offsetHeight; // force layout
       stage.style.height = `${endH}px`;
 
-      const animOut = outEl.animate(
-        [
-          { transform: "translateX(0%)", opacity: 1 },
-          { transform: `translateX(${-dir * 100}%)`, opacity: minOp }
-        ],
-        { duration: durationMs, easing: ease, fill: "forwards" }
-      );
-      const animIn = inEl.animate(
-        [
-          { transform: `translateX(${dir * 100}%)`, opacity: minOp },
-          { transform: "translateX(0%)", opacity: 1 }
-        ],
-        { duration: durationMs, easing: ease, fill: "forwards" }
-      );
-      tabSlideAnims = [animOut, animIn];
+      const midOp = Math.min(1, minOp + (1 - minOp) * 0.65);
+      const newAnims = panels.map((p, i) => {
+        const startX = (i - liveCamIdx) * stageW;
+        const endX = (i - toIdx) * stageW;
+        const startOp = liveOps[i] !== null ? liveOps[i] : (i === fromIdx ? 1 : minOp);
+        const isMiddle = (i > Math.min(fromIdx, toIdx) && i < Math.max(fromIdx, toIdx));
+        const keyframes = isMiddle
+          ? [
+              { transform: `translateX(${startX.toFixed(1)}px)`, opacity: startOp, offset: 0 },
+              { transform: `translateX(${((startX + endX) / 2).toFixed(1)}px)`, opacity: midOp, offset: 0.5 },
+              { transform: `translateX(${endX.toFixed(1)}px)`, opacity: minOp, offset: 1 }
+            ]
+          : [
+              { transform: `translateX(${startX.toFixed(1)}px)`, opacity: startOp },
+              { transform: `translateX(${endX.toFixed(1)}px)`, opacity: i === toIdx ? 1 : minOp }
+            ];
+        return p.animate(keyframes, { duration: durationMs, easing: ease, fill: "forwards" });
+      });
 
-      animIn.onfinish = () => {
+      tabSlideAnims = newAnims;
+      newAnims[toIdx].onfinish = () => {
         if (token !== tabSlideToken) return;
-        outEl.classList.remove("active", "sliding");
-        outEl.style.position = "";
-        outEl.style.top = "";
-        outEl.style.left = "";
-        outEl.style.width = "";
-        inEl.classList.add("active");
-        inEl.classList.remove("sliding");
-        inEl.style.position = "";
-        inEl.style.top = "";
-        inEl.style.left = "";
-        inEl.style.width = "";
+        newAnims.forEach(a => { try { a.cancel(); } catch {} });
+        tabSlideAnims = [];
+        resetAllTabPanels(inEl);
         stage.style.transition = "";
         stage.style.height = "";
-        animOut.cancel();
-        animIn.cancel();
-        tabSlideAnims = [];
       };
 
       renderContextualHelp();
@@ -1926,7 +2270,7 @@
 
     async function setMode(mode, btnEl) {
       currentActiveMode = mode;
-      if (btnEl) activateWithInkFill(btnEl, document.querySelectorAll(".mode-btn"));
+      if (btnEl) activateWithInkFill(btnEl, document.querySelectorAll("#modeGrid .mode-btn"));
       document.getElementById("doubleBlendBox").style.display = mode === "double" ? "block" : "none";
       document.getElementById("panoProjBox").style.display = mode === "panorama" ? "block" : "none";
       renderContextualHelp();
@@ -1986,8 +2330,133 @@
     }
 
     /* ================================================================
-       2. LOCAL FOLDER ZERO-COPY BATCH IMPORT
+       2. BATCHLAB: LOCAL FOLDER THUMBNAIL PICKER & ZERO-COPY IMPORT
     ================================================================ */
+    function setImportMode(mode, btnEl) {
+      currentImportMode = mode;
+      if (btnEl) activateWithInkFill(btnEl, document.querySelectorAll("#importModeGrid .mode-btn"));
+      document.getElementById("importDoubleBlendBox").style.display = mode === "double" ? "block" : "none";
+      document.getElementById("importPanoProjBox").style.display = mode === "panorama" ? "block" : "none";
+      renderContextualHelp();
+    }
+
+    function selectImportDoubleBlend(blend, tileEl) {
+      currentImportDoubleBlend = blend;
+      if (tileEl) activateWithInkFill(tileEl, document.querySelectorAll("#importDoubleGrid .sq-tile"));
+    }
+
+    function selectImportPanoProj(proj, tileEl) {
+      currentImportPanoProj = proj;
+      currentPanoProj = proj;
+      if (tileEl) activateWithInkFill(tileEl, document.querySelectorAll("#importPanoProjGrid .sq-tile"));
+      document.querySelectorAll("#panoProjGrid .sq-tile").forEach(tile => {
+        tile.classList.toggle("active", tile.dataset.proj === proj);
+      });
+      renderProjCompareGrid();
+    }
+
+    function onImportThumbZoom(val) {
+      const v = Math.max(0, Math.min(100, parseFloat(val) || 0));
+      const effCols = 5 - (v / 50);
+      const cols = Math.min(5, Math.max(3, Math.floor(effCols + 1e-6)));
+      const gapPx = 9;
+      const grid = document.getElementById("importThumbGrid");
+      if (grid) {
+        grid.style.setProperty("--thumb-cols", String(cols));
+        grid.style.setProperty("--thumb-card-w", `calc((100% - ${((effCols - 1) * gapPx).toFixed(2)}px) / ${effCols.toFixed(4)})`);
+      }
+      const badge = document.getElementById("importThumbColsBadge");
+      if (badge) {
+        badge.textContent = currentLang === "en" ? `${cols} cols` : `${cols}列`;
+      }
+    }
+
+    function renderImportThumbGrid() {
+      const grid = document.getElementById("importThumbGrid");
+      if (!grid) return;
+      if (!importThumbItems.length) {
+        grid.innerHTML = `<div class="thumb-empty">${escapeHtml(t("importThumbEmpty"))}</div>`;
+        updateImportSelectionUI();
+        return;
+      }
+      grid.innerHTML = importThumbItems.map((item, idx) => {
+        const selOrder = importSelectedPaths.indexOf(item.path);
+        const isSel = selOrder >= 0;
+        const visual = item.svgHtml
+          ? item.svgHtml
+          : `<img src="/api/import/thumb?path=${encodeURIComponent(item.path)}&size=300" alt="${escapeHtml(item.name)}" loading="lazy" />`;
+        return `
+          <div class="thumb-card ${isSel ? "selected" : ""}" onclick="toggleImportThumb(${idx}, event)">
+            <div class="thumb-img-wrap">
+              ${visual}
+              <span class="thumb-check">${isSel ? "#" + (selOrder + 1) : ""}</span>
+              <span class="thumb-ext">${escapeHtml(item.ext || "IMG")}</span>
+            </div>
+            <div class="thumb-meta">
+              <div class="thumb-name" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</div>
+              <div class="thumb-sub">${escapeHtml(item.meta || `${item.size_mb ?? 0} MB`)}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+      updateImportSelectionUI();
+    }
+
+    function toggleImportThumb(idx, ev) {
+      const item = importThumbItems[idx];
+      if (!item) return;
+      if (ev && ev.shiftKey && lastClickedThumbIdx >= 0 && lastClickedThumbIdx !== idx) {
+        const lo = Math.min(lastClickedThumbIdx, idx);
+        const hi = Math.max(lastClickedThumbIdx, idx);
+        for (let i = lo; i <= hi; i++) {
+          const p = importThumbItems[i].path;
+          if (!importSelectedPaths.includes(p)) importSelectedPaths.push(p);
+        }
+      } else {
+        const pos = importSelectedPaths.indexOf(item.path);
+        if (pos >= 0) importSelectedPaths.splice(pos, 1);
+        else importSelectedPaths.push(item.path);
+      }
+      lastClickedThumbIdx = idx;
+      renderImportThumbGrid();
+    }
+
+    function selectAllImportThumbs() {
+      importSelectedPaths = importThumbItems.map(x => x.path);
+      renderImportThumbGrid();
+    }
+
+    function invertImportThumbs() {
+      const set = new Set(importSelectedPaths);
+      importSelectedPaths = importThumbItems.filter(x => !set.has(x.path)).map(x => x.path);
+      renderImportThumbGrid();
+    }
+
+    function clearImportSelection() {
+      importSelectedPaths = [];
+      lastClickedThumbIdx = -1;
+      renderImportThumbGrid();
+    }
+
+    function updateImportSelectionUI() {
+      const count = importSelectedPaths.length;
+      const total = importThumbItems.length;
+      const isEn = currentLang === "en";
+      const badge = document.getElementById("importSelectedBadge");
+      if (badge) badge.textContent = isEn ? `Selected ${count} / ${total}` : `已选 ${count} / ${total} 张`;
+
+      const startBtn = document.getElementById("startImportBtn");
+      if (startBtn) {
+        if (total > 0) {
+          startBtn.textContent = isEn
+            ? `🚀 Synthesize ${count} Selected Photos`
+            : `🚀 合成已选的 ${count} 张照片`;
+        } else {
+          startBtn.textContent = t("startImportBtn");
+        }
+      }
+    }
+
     async function pickImportFolder() {
       const sum = document.getElementById("importScanSummary");
       sum.textContent = t("importPicking");
@@ -2007,7 +2476,15 @@
       if (!folder) { sum.textContent = t("importNeedFolder"); return; }
       sum.textContent = t("importScanning");
       const res = await apiPost("/api/import/scan", { folder, recursive });
-      if (!res.ok) { sum.textContent = "⚠️ " + (res.error || t("importScanFailed")); return; }
+      if (!res.ok) {
+        sum.textContent = "⚠️ " + (res.error || t("importScanFailed"));
+        return;
+      }
+      importThumbItems = Array.isArray(res.files) ? res.files : [];
+      importSelectedPaths = importThumbItems.map(f => f.path);
+      lastClickedThumbIdx = -1;
+      renderImportThumbGrid();
+
       const sizeStr = res.total_gb >= 1 ? `${res.total_gb} GB` : `${res.total_mb} MB`;
       let msg = t("importScanResult", { count: res.count, size: sizeStr, min: res.est_minutes });
       if (res.warnings && res.warnings.length) msg += " · ⚠️ " + res.warnings.join(" ");
@@ -2018,15 +2495,25 @@
       const folder = document.getElementById("importFolderInput").value.trim();
       const recursive = document.getElementById("importRecursiveCheck").checked;
       const sum = document.getElementById("importScanSummary");
-      if (!folder) { alert(t("importNeedFolderAlert")); return; }
-      const res = await apiPost("/api/import/folder", {
+      if (!folder && !importSelectedPaths.length) { alert(t("importNeedFolderAlert")); return; }
+      if (importThumbItems.length > 0 && importSelectedPaths.length === 0) {
+        alert(currentLang === "en" ? "Please select at least one thumbnail first." : "请先勾选至少一张缩略图照片");
+        return;
+      }
+      const sortOrder = (document.getElementById("importOrderSelect") || { value: "name" }).value;
+      const payload = {
         folder,
         recursive,
-        mode: currentActiveMode,
-        align_enabled: document.getElementById("alignCheck").checked,
-        double_blend_mode: currentDoubleBlend,
-        panorama_projection: currentPanoProj,
-      });
+        mode: currentImportMode,
+        align_enabled: document.getElementById("importAlignCheck").checked,
+        double_blend_mode: currentImportDoubleBlend,
+        panorama_projection: currentImportPanoProj,
+        sort_order: sortOrder,
+      };
+      if (importSelectedPaths.length > 0) {
+        payload.selected_files = importSelectedPaths;
+      }
+      const res = await apiPost("/api/import/folder", payload);
       if (!res.ok) alert(res.message || t("importFailed"));
       else { sum.textContent = "🚀 " + res.message; pollStatus(); }
     }
@@ -2859,6 +3346,9 @@
       }
       renderScenes();
       renderProjCompareGrid();
+      const zoomEl = document.getElementById("importThumbZoom");
+      if (zoomEl) onImportThumbZoom(zoomEl.value);
+      updateImportSelectionUI();
       renderContextualHelp();
       if (lastLanIp) {
         document.getElementById("lanCopyTip").textContent = t("lanActiveIp", { ip: lastLanIp });
@@ -3219,6 +3709,9 @@
 
     function chooseProjFromModal(projId) {
       const tile = document.querySelector(`#panoProjGrid .sq-tile[data-proj="${projId}"]`);
+      const impTile = document.querySelector(`#importPanoProjGrid .sq-tile[data-proj="${projId}"]`);
+      currentImportPanoProj = projId;
+      if (impTile) activateWithInkFill(impTile, document.querySelectorAll("#importPanoProjGrid .sq-tile"));
       selectPanoProj(projId, tile);
     }
 
@@ -3269,7 +3762,7 @@
         return;
       }
       const isInteractiveFeatureSelector = !!e.target.closest(
-        ".mode-btn, #doubleGrid .sq-tile, #panoProjGrid .sq-tile, #sceneGrid .sq-tile, ul.module-nav button"
+        ".mode-btn, #doubleGrid .sq-tile, #panoProjGrid .sq-tile, #importDoubleGrid .sq-tile, #importPanoProjGrid .sq-tile, #sceneGrid .sq-tile, ul.module-nav button"
       );
       if (
         hd && hd.classList.contains("open") &&
@@ -3294,7 +3787,20 @@
 
     function buildContextualHelpHtml() {
       if (currentLang === "en") {
-        if (activeTab === "manual") {
+        if (activeTab === "import") {
+          const mInfo = (MANUAL_MODE_HELP[currentImportMode] || MANUAL_MODE_HELP.mean).en;
+          return `
+            <div class="help-ctx-badge">Active Section: BatchLab Import · ${mInfo.name}</div>
+            <div class="help-card">
+              <h4>📂 3-Step Thumbnail Batch Synthesis</h4>
+              <ol>
+                <li><strong>Browse &amp; Scan:</strong> Pick any local folder — only lightweight thumbnails are loaded so large RAW folders open fast.</li>
+                <li><strong>Cherry-Pick Frames:</strong> Click thumbnails to toggle, or hold <strong>Shift + Click</strong> for range select (badges show order <code>#1, #2...</code>).</li>
+                <li><strong>Pick Mode &amp; Export:</strong> Choose any synthesis mode on the right and click <strong>Synthesize</strong> — streams originals in-place to export <strong>16-bit TIFF + JPEG</strong>.</li>
+              </ol>
+            </div>
+            ${mInfo.html}`;
+        } else if (activeTab === "manual") {
           const mInfo = (MANUAL_MODE_HELP[currentActiveMode] || MANUAL_MODE_HELP.mean).en;
           return `
             <div class="help-ctx-badge">Active Section: FieldLab Manual · ${mInfo.name}</div>
@@ -3348,7 +3854,21 @@
         }
       }
 
-      if (activeTab === "manual") {
+      if (activeTab === "import") {
+        const mInfo = (MANUAL_MODE_HELP[currentImportMode] || MANUAL_MODE_HELP.mean).zh;
+        return `
+          <div class="help-ctx-badge">当前板块：BatchLab 导入版 · ${mInfo.name}</div>
+          <div class="help-card">
+            <h4>📂 3 步缩略图精选合成</h4>
+            <ol>
+              <li><strong>加载轻量缩略图：</strong>选择本地照片夹后仅展示轻量化缩略图（.ARW 直接提取内嵌缩略图），不读满分辨率原图，秒开不卡顿。</li>
+              <li><strong>自由勾选本组照片：</strong>单击勾选、按住 <strong>Shift + 点击</strong> 可连续框选，左上角标出 <code>#1, #2...</code> 顺序（大目录里混着多组照片也不用先建子目录）。</li>
+              <li><strong>选模式一键出片：</strong>右侧保留全部 6 大合成模式与子参数，点开始后原地流式读取原图合成 <strong>16-bit TIFF + 直出 JPEG</strong>。</li>
+            </ol>
+          </div>
+          ${mInfo.html}
+        `;
+      } else if (activeTab === "manual") {
         const mInfo = (MANUAL_MODE_HELP[currentActiveMode] || MANUAL_MODE_HELP.mean).zh;
         return `
           <div class="help-ctx-badge">当前板块：FieldLab 手动版 · ${mInfo.name}</div>
@@ -3600,9 +4120,9 @@
       }
 
       // Sync active mode without disturbing ink animation on repeated polls
-      if (st.active_mode !== currentActiveMode || !document.querySelector(".mode-btn.active")) {
+      if (st.active_mode !== currentActiveMode || !document.querySelector("#modeGrid .mode-btn.active")) {
         currentActiveMode = st.active_mode;
-        document.querySelectorAll(".mode-btn").forEach(btn => {
+        document.querySelectorAll("#modeGrid .mode-btn").forEach(btn => {
           btn.classList.toggle("active", btn.dataset.mode === st.active_mode);
         });
         document.getElementById("doubleBlendBox").style.display = st.active_mode === "double" ? "block" : "none";

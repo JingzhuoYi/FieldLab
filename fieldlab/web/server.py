@@ -16,6 +16,7 @@ from typing import List, Optional
 from ..camera.autopilot import AutoPilotEngine
 from ..camera.camera_control import CameraController
 from ..core.config import AppConfig
+from ..core.io_image import is_supported_image, render_thumbnail_jpeg
 from ..core.models import StackMode
 from ..core.pipeline import StreamingPipeline
 from ..camera.simulator import CameraSimulator
@@ -159,6 +160,29 @@ class FieldLabWebServer:
                 if route == "/api/camera/settings":
                     res = server_ref.camera_controller.read_settings()
                     self._send_json(res)
+                    return
+
+                if route == "/api/import/thumb":
+                    raw_path = query.get("path", [""])[0]
+                    size_str = query.get("size", ["300"])[0]
+                    try:
+                        max_edge = max(80, min(640, int(size_str)))
+                    except ValueError:
+                        max_edge = 300
+                    target = Path(raw_path).expanduser()
+                    if not raw_path or not target.exists() or not target.is_file() or not is_supported_image(target):
+                        self.send_error(HTTPStatus.NOT_FOUND, "Thumbnail not found")
+                        return
+                    thumb_bytes = render_thumbnail_jpeg(target, max_edge=max_edge)
+                    if not thumb_bytes:
+                        self.send_error(HTTPStatus.INTERNAL_SERVER_ERROR, "Failed to render thumbnail")
+                        return
+                    self.send_response(HTTPStatus.OK)
+                    self.send_header("Content-Type", "image/jpeg")
+                    self.send_header("Content-Length", str(len(thumb_bytes)))
+                    self.send_header("Cache-Control", "private, max-age=300")
+                    self.end_headers()
+                    self.wfile.write(thumb_bytes)
                     return
 
                 if route == "/preview/live.jpg":
@@ -336,6 +360,10 @@ class FieldLabWebServer:
                     align_enabled = bool(body.get("align_enabled", True))
                     blend = str(body.get("double_blend_mode", "screen")).lower()
                     pano_proj = str(body.get("panorama_projection", "auto")).lower()
+                    selected_files = body.get("selected_files")
+                    if selected_files is not None and not isinstance(selected_files, list):
+                        selected_files = None
+                    sort_order = str(body.get("sort_order", "name")).lower()
                     try:
                         mode = StackMode(mode_str)
                     except ValueError:
@@ -348,6 +376,8 @@ class FieldLabWebServer:
                         double_blend_mode=blend,
                         panorama_projection=pano_proj,
                         recursive=recursive,
+                        selected_files=selected_files,
+                        sort_order=sort_order,
                     )
                     self._send_json(
                         {"ok": ok, "message": msg, **extra},

@@ -274,3 +274,62 @@ def save_preview_jpeg(
     Image.fromarray(rgb8).save(str(tmp_path), format="JPEG", quality=85)
     os.replace(tmp_path, preview_path)
     return preview_path
+
+
+def render_thumbnail_jpeg(path: Path, max_edge: int = 300, quality: int = 76) -> Optional[bytes]:
+    """
+    Fast, lightweight JPEG thumbnail generator for the BatchLab thumbnail picker.
+    - For RAW (.ARW/.DNG/etc.): extracts the embedded camera JPEG thumbnail via rawpy (~10ms, zero full demosaic).
+    - For JPEG/PNG/TIFF: reads and downscales cleanly to <= `max_edge` px.
+    """
+    if not path.exists() or not path.is_file() or not is_supported_image(path):
+        return None
+    ext = path.suffix.lower()
+    bgr: Optional[np.ndarray] = None
+
+    if ext in RAW_EXTENSIONS:
+        try:
+            with rawpy.imread(str(path)) as raw:
+                try:
+                    thumb = raw.extract_thumb()
+                    if thumb.format == rawpy.ThumbFormat.JPEG:
+                        arr = np.frombuffer(thumb.data, dtype=np.uint8)
+                        bgr = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+                    elif thumb.format == rawpy.ThumbFormat.BITMAP:
+                        bgr = cv2.cvtColor(thumb.data, cv2.COLOR_RGB2BGR)
+                except Exception:
+                    rgb8 = raw.postprocess(use_camera_wb=True, half_size=True, output_bps=8)
+                    bgr = cv2.cvtColor(rgb8, cv2.COLOR_RGB2BGR)
+        except Exception:
+            return None
+    else:
+        try:
+            if ext in (".jpg", ".jpeg"):
+                bgr = cv2.imread(str(path), cv2.IMREAD_REDUCED_COLOR_4)
+            if bgr is None:
+                bgr = cv2.imread(str(path), cv2.IMREAD_COLOR)
+            if bgr is None and ext in (".tif", ".tiff"):
+                arr = tifffile.imread(str(path))
+                if arr.ndim == 2:
+                    arr = np.stack([arr, arr, arr], axis=-1)
+                if arr.dtype == np.uint16:
+                    arr = (arr >> 8).astype(np.uint8)
+                elif arr.dtype != np.uint8:
+                    arr = np.clip(arr * 255.0, 0, 255).astype(np.uint8)
+                bgr = cv2.cvtColor(arr[..., :3], cv2.COLOR_RGB2BGR)
+        except Exception:
+            return None
+
+    if bgr is None or bgr.size == 0:
+        return None
+
+    h, w = bgr.shape[:2]
+    scale = min(1.0, float(max_edge) / float(max(h, w)))
+    if scale < 1.0:
+        bgr = cv2.resize(
+            bgr,
+            (max(1, int(w * scale)), max(1, int(h * scale))),
+            interpolation=cv2.INTER_AREA,
+        )
+    ok, buf = cv2.imencode(".jpg", bgr, [int(cv2.IMWRITE_JPEG_QUALITY), int(quality)])
+    return bytes(buf) if ok else None

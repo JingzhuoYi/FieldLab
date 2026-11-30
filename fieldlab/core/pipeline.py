@@ -630,11 +630,20 @@ class StreamingPipeline:
             key=lambda x: x.name,
         )
         total_bytes = 0
+        file_items: List[dict] = []
         for f in files:
+            sz = 0
             try:
-                total_bytes += f.stat().st_size
+                sz = f.stat().st_size
+                total_bytes += sz
             except OSError:
                 pass
+            file_items.append({
+                "path": str(f.resolve()),
+                "name": f.name,
+                "ext": f.suffix.lstrip(".").upper(),
+                "size_mb": round(sz / (1024 ** 2), 1),
+            })
         total_gb = round(total_bytes / (1024 ** 3), 2)
         total_mb = round(total_bytes / (1024 ** 2), 1)
         est_minutes = round(len(files) * 0.75 / 60.0, 1)
@@ -656,6 +665,7 @@ class StreamingPipeline:
             "total_gb": total_gb,
             "est_minutes": est_minutes,
             "sample_names": [f.name for f in files[:6]],
+            "files": file_items,
             "warnings": warnings,
         }
 
@@ -667,26 +677,43 @@ class StreamingPipeline:
         double_blend_mode: str = "screen",
         panorama_projection: str = "auto",
         recursive: bool = False,
+        selected_files: Optional[List[str]] = None,
+        sort_order: str = "name",
     ) -> Tuple[bool, str, dict]:
         """
-        Zero-copy streaming batch import of a local folder (supports tens of GB of .ARW!).
-        Enqueues all files directly into the background worker and auto-finalizes when done.
+        Zero-copy streaming batch import of a local folder or cherry-picked file list.
+        Enqueues all selected files directly into the background worker and auto-finalizes when done.
         """
-        p = Path(folder_path.strip()).expanduser()
-        if not folder_path.strip() or not p.exists() or not p.is_dir():
-            return False, f"目录不存在: {folder_path}", {}
-
         with self._lock:
             if self._processor is not None or not self._queue.empty() or self._batch_import_active:
                 return False, "当前已有未完成的拍摄或导入任务，请先完成或丢弃后再导入", {}
 
-        iterator = p.rglob("*") if recursive else p.iterdir()
-        files = sorted(
-            (f.resolve() for f in iterator if f.is_file() and is_supported_image(f)),
-            key=lambda x: x.name,
-        )
-        if not files:
-            return False, "该目录下没有找到支持的图像文件（.ARW / .DNG / .JPG / .TIFF / .PNG）", {}
+        if selected_files:
+            files: List[Path] = []
+            seen = set()
+            for raw_p in selected_files:
+                fp = Path(str(raw_p).strip()).expanduser()
+                if fp.exists() and fp.is_file() and is_supported_image(fp):
+                    rp = fp.resolve()
+                    if rp not in seen:
+                        seen.add(rp)
+                        files.append(rp)
+            if sort_order != "picked":
+                files.sort(key=lambda x: x.name)
+            p = files[0].parent if files else Path(folder_path.strip() or ".")
+            if not files:
+                return False, "所选照片列表中没有找到有效的图像文件", {}
+        else:
+            p = Path(folder_path.strip()).expanduser()
+            if not folder_path.strip() or not p.exists() or not p.is_dir():
+                return False, f"目录不存在: {folder_path}", {}
+            iterator = p.rglob("*") if recursive else p.iterdir()
+            files = sorted(
+                (f.resolve() for f in iterator if f.is_file() and is_supported_image(f)),
+                key=lambda x: x.name,
+            )
+            if not files:
+                return False, "该目录下没有找到支持的图像文件（.ARW / .DNG / .JPG / .TIFF / .PNG）", {}
 
         orig_timeout = self._idle_timeout_sec
         with self._lock:
