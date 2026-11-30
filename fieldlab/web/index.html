@@ -628,8 +628,10 @@
       transition: border-color 0.15s, background 0.15s;
     }
     .thumb-mini-btn:hover, .thumb-mini-btn.active { border-color: var(--accent); background: var(--accent-soft); }
-    .thumb-zoom-wrap { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 11px; }
+    .thumb-zoom-wrap { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 11px; transition: opacity 0.18s ease; }
+    .thumb-zoom-wrap.disabled { opacity: 0.38; pointer-events: none; }
     .thumb-zoom-wrap input[type="range"] { width: 96px; accent-color: var(--accent); cursor: pointer; }
+    .thumb-zoom-wrap input[type="range"]:disabled { cursor: not-allowed; }
     .thumb-zoom-badge { min-width: 30px; text-align: center; font-weight: 700; color: var(--text); font-size: 11px; }
     .thumb-grid {
       display: grid;
@@ -639,6 +641,9 @@
       max-height: 430px;
       overflow-y: auto;
       padding: 2px;
+    }
+    .thumb-grid.is-empty {
+      grid-template-columns: 1fr !important;
     }
     @media (max-width: 560px) {
       .thumb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1374,16 +1379,16 @@
               <button class="thumb-mini-btn" onclick="invertImportThumbs()" data-i18n="importSelInvert">反选</button>
               <button class="thumb-mini-btn" onclick="clearImportSelection()" data-i18n="importSelClear">清空</button>
             </div>
-            <div class="thumb-toolbar-group thumb-zoom-wrap">
+            <div id="importThumbZoomWrap" class="thumb-toolbar-group thumb-zoom-wrap disabled">
               <span data-i18n="importZoomLbl">缩放</span>
               <span style="font-size:10px;opacity:0.75;">▫</span>
-              <input type="range" id="importThumbZoom" min="0" max="100" step="1" value="50" oninput="onImportThumbZoom(this.value)" />
+              <input type="range" id="importThumbZoom" min="0" max="100" step="1" value="50" disabled oninput="onImportThumbZoom(this.value)" />
               <span style="font-size:13px;opacity:0.85;">◻</span>
               <span id="importThumbColsBadge" class="thumb-zoom-badge">4列</span>
             </div>
           </div>
 
-          <div id="importThumbGrid" class="thumb-grid" style="--thumb-cols: 4; --thumb-card-w: calc((100% - 27px) / 4);">
+          <div id="importThumbGrid" class="thumb-grid is-empty" style="--thumb-cols: 4; --thumb-card-w: calc((100% - 27px) / 4);">
             <div class="thumb-empty" data-i18n="importThumbEmpty">点击上方「📁 选择文件夹」或粘贴路径后点「🔍 扫描缩略图」，即可加载轻量缩略图并勾选要合成的照片。</div>
           </div>
 
@@ -2356,14 +2361,23 @@
     }
 
     function onImportThumbZoom(val) {
+      const hasPhotos = importThumbItems.length > 0;
+      const zoomEl = document.getElementById("importThumbZoom");
+      const wrapEl = document.getElementById("importThumbZoomWrap");
+      if (zoomEl) zoomEl.disabled = !hasPhotos;
+      if (wrapEl) wrapEl.classList.toggle("disabled", !hasPhotos);
+
       const v = Math.max(0, Math.min(100, parseFloat(val) || 0));
       const effCols = 5 - (v / 50);
       const cols = Math.min(5, Math.max(3, Math.floor(effCols + 1e-6)));
       const gapPx = 9;
       const grid = document.getElementById("importThumbGrid");
       if (grid) {
-        grid.style.setProperty("--thumb-cols", String(cols));
-        grid.style.setProperty("--thumb-card-w", `calc((100% - ${((effCols - 1) * gapPx).toFixed(2)}px) / ${effCols.toFixed(4)})`);
+        grid.classList.toggle("is-empty", !hasPhotos);
+        if (hasPhotos) {
+          grid.style.setProperty("--thumb-cols", String(cols));
+          grid.style.setProperty("--thumb-card-w", `calc((100% - ${((effCols - 1) * gapPx).toFixed(2)}px) / ${effCols.toFixed(4)})`);
+        }
       }
       const badge = document.getElementById("importThumbColsBadge");
       if (badge) {
@@ -2374,7 +2388,11 @@
     function renderImportThumbGrid() {
       const grid = document.getElementById("importThumbGrid");
       if (!grid) return;
-      if (!importThumbItems.length) {
+      const hasPhotos = importThumbItems.length > 0;
+      grid.classList.toggle("is-empty", !hasPhotos);
+      const zoomEl = document.getElementById("importThumbZoom");
+      if (zoomEl) onImportThumbZoom(zoomEl.value);
+      if (!hasPhotos) {
         grid.innerHTML = `<div class="thumb-empty">${escapeHtml(t("importThumbEmpty"))}</div>`;
         updateImportSelectionUI();
         return;
