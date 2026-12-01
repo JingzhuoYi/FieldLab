@@ -63,8 +63,12 @@ class StreamingPipeline:
         self._frames: List[FrameRecord] = []
         self._last_error: Optional[str] = None
         self._preview_version: int = 0
+        self._preview_source: str = "manual"  # "manual" | "import"
         self._batch_import_total: int = 0
         self._batch_import_active: bool = False
+        self._export_base_dir: str = str(self.cfg.output_path)
+        self._export_subfolder: str = ""
+        self._export_layout: str = "together"  # "together" | "split"
 
         self._live_preview_path = self.cfg.output_path / "_live_preview.jpg"
         self._has_live_preview: bool = False
@@ -173,7 +177,9 @@ class StreamingPipeline:
             return None
         try:
             p = Path(path_str).resolve()
-            if p.parent == self.cfg.output_path.resolve():
+            out_dir = self.cfg.output_path.resolve()
+            rel = p.relative_to(out_dir)
+            if len(rel.parts) == 1 or (len(rel.parts) == 2 and rel.parts[0] in ("JPEG", "TIFF")):
                 return p
         except Exception:
             pass
@@ -216,12 +222,11 @@ class StreamingPipeline:
                 return True, "名称未变化", item
 
             # Check for filename collisions on disk or in gallery
-            out_dir = self.cfg.output_path.resolve()
             old_tiff = self._safe_output_file(item.get("tiff_path"))
             old_jpg = self._safe_output_file(item.get("jpeg_path"))
 
-            new_tiff = (out_dir / f"{cleaned}.tiff") if old_tiff else None
-            new_jpg = (out_dir / f"{cleaned}.jpg") if old_jpg else None
+            new_tiff = (old_tiff.parent / f"{cleaned}{old_tiff.suffix or '.tiff'}") if old_tiff else None
+            new_jpg = (old_jpg.parent / f"{cleaned}{old_jpg.suffix or '.jpg'}") if old_jpg else None
 
             if (new_tiff and new_tiff.exists() and new_tiff != old_tiff) or (
                 new_jpg and new_jpg.exists() and new_jpg != old_jpg
@@ -246,6 +251,41 @@ class StreamingPipeline:
             self._save_gallery()
             logger.info("Renamed gallery session %s -> %s", session_id, cleaned)
             return True, f"已重命名为 {cleaned}", dict(item)
+
+    def set_export_config(
+        self,
+        base_dir: str,
+        subfolder: str = "",
+        layout: str = "together",
+    ) -> Tuple[bool, str, dict]:
+        """Update output export directory (with optional new subfolder) and JPEG/TIFF layout."""
+        clean_base = str(base_dir or "").strip()
+        if not clean_base:
+            return False, "导出目录不能为空", {}
+        clean_sub = re.sub(r'[\\/:*?"<>|]+', "_", str(subfolder or "").strip()).strip(". ")
+        clean_layout = "split" if str(layout).lower() == "split" else "together"
+        base_path = Path(clean_base).expanduser().resolve()
+        target_dir = (base_path / clean_sub) if clean_sub else base_path
+        try:
+            target_dir.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:
+            return False, f"无法创建或访问导出目录: {exc}", {}
+
+        with self._lock:
+            self._export_base_dir = str(base_path)
+            self._export_subfolder = clean_sub
+            self._export_layout = clean_layout
+            self.cfg.storage.output_dir = str(target_dir)
+            self._live_preview_path = target_dir / "_live_preview.jpg"
+            self._gallery_path = target_dir / "gallery.json"
+            self._history = self._load_gallery()
+
+        return True, f"导出目录已更新为 {target_dir}", {
+            "output_dir": str(target_dir),
+            "export_base_dir": str(base_path),
+            "export_subfolder": clean_sub,
+            "export_layout": clean_layout,
+        }
 
     def request_finalize(self) -> bool:
         with self._lock:
@@ -348,7 +388,11 @@ class StreamingPipeline:
                 "batch_import_active": self._batch_import_active,
                 "batch_import_total": self._batch_import_total,
                 "preview_version": self._preview_version,
+                "preview_source": self._preview_source,
                 "has_live_preview": self._has_live_preview and self._live_preview_path.exists(),
+                "export_base_dir": self._export_base_dir,
+                "export_subfolder": self._export_subfolder,
+                "export_layout": self._export_layout,
                 "last_error": self._last_error,
                 "recent_frames": [
                     {
@@ -432,6 +476,7 @@ class StreamingPipeline:
                 elif self._last_error and self._last_error.startswith("⚠️ 全景"):
                     self._last_error = None
                 self._last_frame_at = time.time()
+                self._preview_source = "import" if self._batch_import_active else "manual"
                 self._has_live_preview = True
                 self._preview_version += 1
                 self._frames.append(
@@ -485,15 +530,17 @@ class StreamingPipeline:
                 self.cfg.output_path,
                 session_id,
                 self.cfg.output,
+                split_by_format=(self._export_layout == "split"),
             )
 
-            # Refresh live preview to match final output
-            save_preview_jpeg(
-                final_rgb,
-                self._live_preview_path,
-                max_edge=self.cfg.pipeline.preview_max_edge,
-                cfg=self.cfg.output,
-            )
+            # Refresh live preview only for manual/live shutter sessions so BatchLab imports never bleed into Manual preview
+            if not self._batch_import_active:
+                save_preview_jpeg(
+                    final_rgb,
+                    self._live_preview_path,
+                    max_edge=self.cfg.pipeline.preview_max_edge,
+                    cfg=self.cfg.output,
+                )
 
             finished_at = time.time()
             total_sec = sum(f.process_time_sec for f in frames) + (time.perf_counter() - t0)

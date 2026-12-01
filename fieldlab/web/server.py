@@ -16,7 +16,7 @@ from typing import List, Optional
 from ..camera.autopilot import AutoPilotEngine
 from ..camera.camera_control import CameraController
 from ..core.config import AppConfig
-from ..core.io_image import is_supported_image, render_thumbnail_jpeg
+from ..core.io_image import is_supported_image, read_photo_info, render_thumbnail_jpeg
 from ..core.models import StackMode
 from ..core.pipeline import StreamingPipeline
 from ..camera.simulator import CameraSimulator
@@ -166,7 +166,7 @@ class FieldLabWebServer:
                     raw_path = query.get("path", [""])[0]
                     size_str = query.get("size", ["300"])[0]
                     try:
-                        max_edge = max(80, min(640, int(size_str)))
+                        max_edge = max(80, min(1800, int(size_str)))
                     except ValueError:
                         max_edge = 300
                     target = Path(raw_path).expanduser()
@@ -185,6 +185,18 @@ class FieldLabWebServer:
                     self.wfile.write(thumb_bytes)
                     return
 
+                if route == "/api/import/info":
+                    raw_path = query.get("path", [""])[0]
+                    target = Path(raw_path).expanduser()
+                    if not raw_path or not target.exists() or not target.is_file() or not is_supported_image(target):
+                        self._send_json({"ok": False, "error": "照片不存在"}, HTTPStatus.NOT_FOUND)
+                        return
+                    try:
+                        self._send_json(read_photo_info(target))
+                    except Exception as exc:
+                        self._send_json({"ok": False, "error": str(exc)}, HTTPStatus.INTERNAL_SERVER_ERROR)
+                    return
+
                 if route == "/preview/live.jpg":
                     live_path = server_ref.cfg.output_path / "_live_preview.jpg"
                     self._serve_file(live_path, download=False)
@@ -196,12 +208,21 @@ class FieldLabWebServer:
                     return
 
                 if route.startswith("/files/"):
-                    filename = urllib.parse.unquote(route[len("/files/"):])
-                    safe_name = Path(filename).name
-                    target = (server_ref.cfg.output_path / safe_name).resolve()
-                    if target.parent != server_ref.cfg.output_path.resolve():
+                    rel_path = urllib.parse.unquote(route[len("/files/"):]).lstrip("/")
+                    out_root = server_ref.cfg.output_path.resolve()
+                    target = (out_root / rel_path).resolve()
+                    try:
+                        target.relative_to(out_root)
+                    except ValueError:
                         self.send_error(HTTPStatus.FORBIDDEN, "Forbidden")
                         return
+                    if not target.exists():
+                        # Fallback to direct filename inside out_root, JPEG/, or TIFF/
+                        base = Path(rel_path).name
+                        for cand in (out_root / base, out_root / "JPEG" / base, out_root / "TIFF" / base):
+                            if cand.exists():
+                                target = cand
+                                break
                     download = query.get("download", ["0"])[0] == "1"
                     self._serve_file(target, download=download)
                     return
@@ -307,6 +328,21 @@ class FieldLabWebServer:
                         custom_interval=custom_interval,
                     )
                     self._send_json({"ok": ok, "message": msg}, HTTPStatus.OK if ok else HTTPStatus.CONFLICT)
+                    return
+
+                if route == "/api/export/config":
+                    base_dir = str(body.get("base_dir", "")).strip()
+                    subfolder = str(body.get("subfolder", "")).strip()
+                    layout = str(body.get("layout", "together")).strip()
+                    ok, msg, extra = server_ref.pipeline.set_export_config(
+                        base_dir=base_dir,
+                        subfolder=subfolder,
+                        layout=layout,
+                    )
+                    self._send_json(
+                        {"ok": ok, "message": msg, **extra},
+                        HTTPStatus.OK if ok else HTTPStatus.BAD_REQUEST,
+                    )
                     return
 
                 if route == "/api/import/pick_folder":

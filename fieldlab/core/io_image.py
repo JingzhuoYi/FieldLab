@@ -205,21 +205,26 @@ def save_dual_outputs(
     output_dir: Path,
     stem: str,
     cfg: OutputConfig,
+    split_by_format: bool = False,
 ) -> Tuple[Optional[Path], Optional[Path]]:
     """
     Save both:
     - 16-bit lossless RGB TIFF (for Lightroom / Photoshop / Capture One)
     - Ready-to-share sRGB JPEG (with natural landscape finishing)
+    When `split_by_format=True`, saves TIFFs into `output_dir/TIFF` and JPEGs into `output_dir/JPEG`.
     """
     output_dir.mkdir(parents=True, exist_ok=True)
+    tiff_dir = (output_dir / "TIFF") if split_by_format else output_dir
+    jpeg_dir = (output_dir / "JPEG") if split_by_format else output_dir
     tiff_path: Optional[Path] = None
     jpeg_path: Optional[Path] = None
 
     clamped = np.clip(rgb_float, 0.0, 1.0)
 
     if cfg.save_tiff_16bit:
-        tiff_path = output_dir / f"{stem}.tiff"
-        tmp_tiff = output_dir / f".{stem}.tiff.tmp"
+        tiff_dir.mkdir(parents=True, exist_ok=True)
+        tiff_path = tiff_dir / f"{stem}.tiff"
+        tmp_tiff = tiff_dir / f".{stem}.tiff.tmp"
         rgb16 = np.clip(np.rint(clamped * 65535.0), 0, 65535).astype(np.uint16)
         tifffile.imwrite(
             str(tmp_tiff),
@@ -230,8 +235,9 @@ def save_dual_outputs(
         os.replace(tmp_tiff, tiff_path)
 
     if cfg.save_jpeg:
-        jpeg_path = output_dir / f"{stem}.jpg"
-        tmp_jpg = output_dir / f".{stem}.jpg.tmp"
+        jpeg_dir.mkdir(parents=True, exist_ok=True)
+        jpeg_path = jpeg_dir / f"{stem}.jpg"
+        tmp_jpg = jpeg_dir / f".{stem}.jpg.tmp"
         rgb8 = finish_for_jpeg(clamped, cfg)
         Image.fromarray(rgb8).save(
             str(tmp_jpg),
@@ -333,3 +339,90 @@ def render_thumbnail_jpeg(path: Path, max_edge: int = 300, quality: int = 76) ->
         )
     ok, buf = cv2.imencode(".jpg", bgr, [int(cv2.IMWRITE_JPEG_QUALITY), int(quality)])
     return bytes(buf) if ok else None
+
+
+def read_photo_info(path: Path) -> dict:
+    """Read lightweight metadata & EXIF info for the BatchLab photo inspector."""
+    import datetime
+
+    st = path.stat()
+    info = {
+        "ok": True,
+        "name": path.name,
+        "folder": str(path.parent),
+        "ext": path.suffix.lstrip(".").upper(),
+        "size_mb": round(st.st_size / (1024 ** 2), 2),
+        "modified": datetime.datetime.fromtimestamp(st.st_mtime).strftime("%Y-%m-%d %H:%M:%S"),
+        "dimensions": "--",
+        "camera": "--",
+        "lens": "--",
+        "shutter": "--",
+        "aperture": "--",
+        "iso": "--",
+        "focal_length": "--",
+        "date_taken": "--",
+    }
+
+    def _fmt_ratio(val):
+        try:
+            f = float(val)
+            if f <= 0:
+                return "--"
+            if f < 1:
+                return f"1/{int(round(1.0 / f))}s"
+            return f"{f:g}s"
+        except Exception:
+            return str(val)
+
+    # Try PIL EXIF (works for JPEG/TIFF and even TIFF-based RAW headers like Sony ARW!)
+    try:
+        with Image.open(str(path)) as im:
+            info["dimensions"] = f"{im.width} × {im.height}"
+            exif = im.getexif()
+            if exif:
+                make = str(exif.get(271, "")).strip()
+                model = str(exif.get(272, "")).strip()
+                if model:
+                    info["camera"] = model if make.lower() in model.lower() else f"{make} {model}".strip()
+                dt = exif.get(306)
+                if dt:
+                    info["date_taken"] = str(dt)
+                try:
+                    ifd = exif.get_ifd(0x8769)
+                except Exception:
+                    ifd = {}
+                if ifd:
+                    if 36867 in ifd:
+                        info["date_taken"] = str(ifd[36867])
+                    if 33434 in ifd:
+                        info["shutter"] = _fmt_ratio(ifd[33434])
+                    if 33437 in ifd:
+                        try:
+                            info["aperture"] = f"f/{float(ifd[33437]):g}"
+                        except Exception:
+                            info["aperture"] = str(ifd[33437])
+                    if 34855 in ifd:
+                        iso_v = ifd[34855]
+                        if isinstance(iso_v, (tuple, list)):
+                            iso_v = iso_v[0]
+                        info["iso"] = f"ISO {iso_v}"
+                    if 37386 in ifd:
+                        try:
+                            info["focal_length"] = f"{float(ifd[37386]):g}mm"
+                        except Exception:
+                            info["focal_length"] = str(ifd[37386])
+                    if 42036 in ifd:
+                        info["lens"] = str(ifd[42036]).strip()
+    except Exception:
+        pass
+
+    # For RAW files, grab true sensor dimensions from rawpy header if PIL missed them
+    if path.suffix.lower() in RAW_EXTENSIONS:
+        try:
+            with rawpy.imread(str(path)) as raw:
+                sz = raw.sizes
+                info["dimensions"] = f"{sz.width} × {sz.height}"
+        except Exception:
+            pass
+
+    return info

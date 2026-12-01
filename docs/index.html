@@ -690,6 +690,22 @@
       position: absolute; top: 6px; right: 6px; font-size: 9.5px; font-weight: 700;
       padding: 1px 5px; border-radius: 5px; background: rgba(10, 10, 14, 0.72); color: #e4e4e7;
     }
+    .thumb-actions {
+      position: absolute; bottom: 6px; right: 6px; display: flex; gap: 4px;
+      opacity: 0; transition: opacity 0.16s ease;
+    }
+    .thumb-card:hover .thumb-actions,
+    .thumb-card:focus-within .thumb-actions { opacity: 1; }
+    @media (hover: none) { .thumb-actions { opacity: 0.92; } }
+    .thumb-act-btn {
+      width: 24px; height: 24px; border-radius: 6px; padding: 0;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(10, 10, 14, 0.78); color: #fff;
+      font-size: 12px; display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; backdrop-filter: blur(4px);
+      transition: background 0.14s, border-color 0.14s, transform 0.12s;
+    }
+    .thumb-act-btn:hover { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); transform: scale(1.08); }
     .thumb-meta { padding: 6px 7px; line-height: 1.3; }
     .thumb-name { font-size: 11px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .thumb-sub { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
@@ -698,6 +714,54 @@
       background: var(--card-2); border: 1px solid var(--border);
       font-size: 11.5px; color: var(--muted);
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
+    }
+    .import-reminder-strip {
+      margin-top: 8px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      font-size: 11.5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .import-progress-box {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--card-2);
+      border: 1px solid var(--accent);
+    }
+    .import-progress-box.visible { display: block; }
+    .import-progress-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 7px;
+      gap: 8px;
+    }
+    .import-progress-bar {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .import-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     /* Shared Gallery */
@@ -712,6 +776,12 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       overflow: hidden;
+      transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.28s ease;
+    }
+    .gal-item.deleting {
+      transform: scale(0.84) translateY(8px);
+      opacity: 0;
+      pointer-events: none;
     }
     .gal-item img {
       width: 100%;
@@ -760,8 +830,8 @@
       cursor: pointer;
       transition: transform 0.15s ease, background 0.15s ease;
     }
-    #helpToggleBtn { bottom: 72px; }
-    #settingsToggleBtn { bottom: 18px; font-size: 20px; border-color: var(--border); }
+    #helpToggleBtn { top: calc(50% - 48px); }
+    #settingsToggleBtn { top: calc(50% + 4px); font-size: 20px; border-color: var(--border); }
     #helpToggleBtn:hover, #settingsToggleBtn:hover {
       transform: scale(1.08);
       background: var(--accent);
@@ -771,7 +841,8 @@
     #helpDrawer, #settingsDrawer {
       position: fixed;
       left: 72px;
-      bottom: 18px;
+      top: 50%;
+      transform: translateY(-50%);
       max-height: calc(100vh - 36px);
       width: 345px;
       max-width: calc(100vw - 88px);
@@ -988,12 +1059,177 @@
       flex: 1;
       background: var(--bg);
       border: 1px solid var(--border);
-      color: var(--tip-strong);
+      color: var(--text);
       border-radius: 8px;
-      padding: 7px 8px;
-      font-size: 12px;
+      padding: 6px 8px;
+      font-size: 11.5px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      min-width: 0;
     }
+    .export-input-row { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+    .export-input-row input {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 11.5px;
+      min-width: 0;
+    }
+    .export-layout-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .export-path-preview {
+      margin-top: 8px;
+      padding: 6px 8px;
+      border-radius: 7px;
+      background: var(--bg);
+      border: 1px dashed var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px;
+      color: var(--muted);
+      word-break: break-all;
+      line-height: 1.45;
+    }
+
+    /* Lightbox Zoom Preview & EXIF Info Modal */
+    #thumbLightboxBackdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 10010;
+      background: rgba(5, 6, 10, 0.82);
+      backdrop-filter: blur(8px);
+      opacity: 0;
+      pointer-events: none;
+      visibility: hidden;
+      transition: opacity 0.22s ease, visibility 0s linear 0.22s;
+    }
+    #thumbLightboxBackdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+      visibility: visible;
+      transition: opacity 0.22s ease, visibility 0s linear 0s;
+    }
+    #thumbLightboxModal {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%) scale(0.96);
+      width: min(960px, calc(100vw - 32px));
+      max-height: calc(100vh - 36px);
+      z-index: 10011;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      opacity: 0;
+      pointer-events: none;
+      visibility: hidden;
+      transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.22s;
+    }
+    #thumbLightboxModal.open {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+      pointer-events: auto;
+      visibility: visible;
+      transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
+    }
+    .lb-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .lb-title { font-size: 13.5px; font-weight: 700; color: var(--text); word-break: break-all; }
+    .lb-tools { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .lb-body {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      min-height: 0;
+      flex: 1;
+      overflow: hidden;
+    }
+    .lb-body.with-info { grid-template-columns: 1fr 250px; }
+    @media (max-width: 760px) { .lb-body.with-info { grid-template-columns: 1fr; } }
+    .lb-stage {
+      position: relative;
+      background: #06070a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      min-height: 320px;
+      max-height: 66vh;
+      overflow: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .lb-stage img {
+      max-width: 100%;
+      max-height: 65vh;
+      object-fit: contain;
+      display: block;
+      cursor: zoom-in;
+      transition: transform 0.2s ease;
+    }
+    .lb-stage.zoomed { display: block; }
+    .lb-stage.zoomed img {
+      max-width: none;
+      max-height: none;
+      width: auto;
+      height: auto;
+      cursor: zoom-out;
+    }
+    .lb-nav-btn {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 36px;
+      height: 54px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(10, 10, 14, 0.72);
+      color: #fff;
+      font-size: 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+    }
+    .lb-nav-btn:hover { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+    .lb-nav-prev { left: 10px; }
+    .lb-nav-next { right: 10px; }
+    .lb-info-panel {
+      display: none;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      overflow-y: auto;
+      max-height: 66vh;
+      font-size: 12px;
+    }
+    .lb-body.with-info .lb-info-panel { display: block; }
+    .lb-info-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 0;
+      border-bottom: 1px dashed var(--border);
+      font-size: 11.5px;
+    }
+    .lb-info-row:last-child { border-bottom: none; }
+    .lb-info-k { color: var(--muted); flex-shrink: 0; }
+    .lb-info-v { color: var(--text); font-weight: 600; text-align: right; word-break: break-all; }
   </style>
 </head>
 <body>
@@ -1396,6 +1632,11 @@
             <span id="importScanSummary" data-i18n="importSummaryDefault">零拷贝原地流式读取：均值 / 星轨 / 二次曝光为 O(1) 恒定内存，可放心处理大批 .ARW。</span>
             <span style="font-size:11px;opacity:0.85;" data-i18n="importHintShift">支持 Shift + 点击连选</span>
           </div>
+
+          <div class="import-reminder-strip">
+            <span data-i18n="importRememberClear">💡 提示：连续合成多组照片时，合成完一组后记得取消选择上一组照片再选下一组。</span>
+            <button class="thumb-mini-btn" onclick="clearImportSelection()" data-i18n="importClearSelectedBtn">清空已选</button>
+          </div>
         </div>
 
         <!-- Right: Full Synthesis Modes & Controls -->
@@ -1504,6 +1745,16 @@
             <button class="danger" onclick="clearImportSelection()" data-i18n="importSelClear">清空</button>
           </div>
 
+          <div id="importProgressBox" class="import-progress-box">
+            <div class="import-progress-top">
+              <span id="importProgressLabel">正在处理...</span>
+              <span id="importProgressPct">0%</span>
+            </div>
+            <div class="import-progress-bar">
+              <div id="importProgressFill" class="import-progress-fill"></div>
+            </div>
+          </div>
+
           <div class="tip-card">
             <ul data-i18n-html="importTipListHtml">
               <li><strong>原地读取：</strong>不复制文件，可放心勾选多张。</li>
@@ -1519,7 +1770,10 @@
     <div class="card gallery">
       <h2>
         <span id="galleryTitle" data-i18n="galleryTitle">已完成成片「16-bit 无损 TIFF + 直出 JPEG」</span>
-        <span id="outDirHint" style="font-size:11px;color:var(--muted);font-weight:400;"></span>
+        <span style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span id="outDirHint" style="font-size:11px;color:var(--muted);font-weight:400;"></span>
+          <button class="thumb-mini-btn" onclick="toggleSettingsDrawer()" data-i18n="changeExportDirBtn">📂 更改导出目录</button>
+        </span>
       </h2>
       <div id="galleryGrid" class="gallery-grid">
         <div style="color:var(--muted);font-size:13px;" data-i18n="galleryEmpty">还没有成片，拍完一组后将自动出现在这里。</div>
@@ -1584,6 +1838,29 @@
     </div>
 
     <div class="help-card">
+      <h4 id="setExportTitle" data-i18n="setExportTitle">📂 成片导出目录设置</h4>
+      <div style="font-size:11px;color:var(--muted);" data-i18n="setExportDesc">
+        成片会永久保存在下方本地磁盘目录（网页端不会过期），可选择目标目录并按需新建子文件夹：
+      </div>
+      <div class="export-input-row">
+        <input type="text" id="exportBaseDirInput" data-i18n-placeholder="exportBasePlaceholder" placeholder="导出根目录，例如 /Users/.../Pictures" oninput="updateExportPathPreview()" />
+        <button class="drawer-close" onclick="pickExportBaseDir()" data-i18n="exportPickBtn">📁 选择</button>
+      </div>
+      <div class="export-input-row">
+        <input type="text" id="exportSubfolderInput" data-i18n-placeholder="exportSubPlaceholder" placeholder="新建子文件夹名（留空则直接放入上方目录）" oninput="this.dataset.dirty='1';updateExportPathPreview()" />
+      </div>
+      <div class="export-layout-grid">
+        <button id="exportLayoutTogether" class="set-theme-btn active" onclick="setExportLayout('together')" data-i18n="exportLayoutTogether">📦 放一起（推荐）</button>
+        <button id="exportLayoutSplit" class="set-theme-btn" onclick="setExportLayout('split')" data-i18n="exportLayoutSplit">🗂️ 分开（JPEG / TIFF）</button>
+      </div>
+      <div id="exportPathPreview" class="export-path-preview"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:6px;">
+        <span id="exportSaveTip" style="font-size:11px;color:#22c55e;"></span>
+        <button class="drawer-close" style="background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:700;padding:6px 11px;" onclick="applyExportConfig()" data-i18n="exportApplyBtn">💾 应用导出目录</button>
+      </div>
+    </div>
+
+    <div class="help-card">
       <h4 id="setLanTitle" data-i18n="setLan">📱 手机同局域网访问网址</h4>
       <div id="lanStatusDesc" style="font-size:11px;color:var(--muted);" data-i18n="lanDesc">
         手机连接同一 Wi-Fi 后，用浏览器打开下方地址即可远程看图、控参、保存成片到相册：
@@ -1612,6 +1889,28 @@
     <div id="projCompareGrid" class="proj-compare-grid"></div>
   </section>
 
+  <!-- Lightbox Zoom Preview & EXIF Info Modal -->
+  <div id="thumbLightboxBackdrop" onclick="closeThumbLightbox()"></div>
+  <section id="thumbLightboxModal" aria-label="Photo Zoom Preview">
+    <div class="lb-head">
+      <div id="lbTitle" class="lb-title">Photo</div>
+      <div class="lb-tools">
+        <button id="lbZoomBtn" class="thumb-mini-btn" onclick="toggleLightboxZoom()" data-i18n="lbZoomBtn">🔍 100% 放大</button>
+        <button id="lbInfoBtn" class="thumb-mini-btn" onclick="toggleLightboxInfo()" data-i18n="lbInfoBtn">ⓘ 照片信息</button>
+        <button id="lbSelectBtn" class="thumb-mini-btn" onclick="toggleLightboxSelect()">✓</button>
+        <button class="drawer-close" onclick="closeThumbLightbox()" data-i18n="closeBtn">关闭 ✕</button>
+      </div>
+    </div>
+    <div id="lbBody" class="lb-body">
+      <div id="lbStage" class="lb-stage">
+        <button class="lb-nav-btn lb-nav-prev" onclick="stepThumbLightbox(-1)" aria-label="Previous">‹</button>
+        <img id="lbImg" alt="" onclick="toggleLightboxZoom()" />
+        <button class="lb-nav-btn lb-nav-next" onclick="stepThumbLightbox(1)" aria-label="Next">›</button>
+      </div>
+      <div id="lbInfoPanel" class="lb-info-panel"></div>
+    </div>
+  </section>
+
   <script>
 
     /* ================================================================
@@ -1633,18 +1932,18 @@
     }
 
     const DEMO_IMPORT_FILES = [
-      { path: "/demo/DSC08401.ARW", name: "DSC08401.ARW", ext: "ARW", size_mb: 24.4, meta: "1/250s · f/8 · ISO100", svgHtml: makeDemoSvgThumb("#1e3a5f", "#e85d3f", "#fbbf24", 128, 44, "M0 88 L42 52 L88 76 L132 42 L180 78 L180 120 L0 120 Z", "d1") },
-      { path: "/demo/DSC08402.ARW", name: "DSC08402.ARW", ext: "ARW", size_mb: 24.1, meta: "1/60s · f/8 · ISO100",  svgHtml: makeDemoSvgThumb("#2c4c7a", "#f97316", "#fde68a", 128, 44, "M0 88 L42 52 L88 76 L132 42 L180 78 L180 120 L0 120 Z", "d2") },
-      { path: "/demo/DSC08403.ARW", name: "DSC08403.ARW", ext: "ARW", size_mb: 24.6, meta: "1/15s · f/8 · ISO100",  svgHtml: makeDemoSvgThumb("#476b9e", "#fb923c", "#fef3c7", 128, 44, "M0 88 L42 52 L88 76 L132 42 L180 78 L180 120 L0 120 Z", "d3") },
-      { path: "/demo/DSC08404.ARW", name: "DSC08404.ARW", ext: "ARW", size_mb: 23.9, meta: "0.5s · f/11 · ISO100",  svgHtml: makeDemoSvgThumb("#0f293a", "#1e607a", "#7dd3fc", 46, 34, "M0 84 L55 58 L108 72 L152 48 L180 70 L180 120 L0 120 Z", "d4") },
-      { path: "/demo/DSC08405.ARW", name: "DSC08405.ARW", ext: "ARW", size_mb: 24.0, meta: "0.5s · f/11 · ISO100",  svgHtml: makeDemoSvgThumb("#0f293a", "#216985", "#93c5fd", 48, 34, "M0 84 L55 58 L108 72 L152 48 L180 70 L180 120 L0 120 Z", "d5") },
-      { path: "/demo/DSC08406.ARW", name: "DSC08406.ARW", ext: "ARW", size_mb: 24.2, meta: "0.5s · f/11 · ISO100",  svgHtml: makeDemoSvgThumb("#102c3d", "#24728f", "#bae6fd", 50, 34, "M0 84 L55 58 L108 72 L152 48 L180 70 L180 120 L0 120 Z", "d6") },
-      { path: "/demo/DSC08407.ARW", name: "DSC08407.ARW", ext: "ARW", size_mb: 24.8, meta: "15s · f/2.8 · ISO1600", svgHtml: makeDemoSvgThumb("#090b1a", "#1e1b4b", "#312e81", 92, 28, "M0 92 L48 64 L96 80 L146 54 L180 82 L180 120 L0 120 Z", "d7") },
-      { path: "/demo/DSC08408.ARW", name: "DSC08408.ARW", ext: "ARW", size_mb: 24.7, meta: "15s · f/2.8 · ISO1600", svgHtml: makeDemoSvgThumb("#090b1a", "#1e1b4b", "#3b2f8f", 96, 26, "M0 92 L48 64 L96 80 L146 54 L180 82 L180 120 L0 120 Z", "d8") },
-      { path: "/demo/DSC08409.ARW", name: "DSC08409.ARW", ext: "ARW", size_mb: 24.3, meta: "1/500s · f/8 · ISO200", svgHtml: makeDemoSvgThumb("#172554", "#3b82f6", "#bfdbfe", 36, 36, "M0 86 L34 56 L78 74 L124 44 L180 68 L180 120 L0 120 Z", "d9") },
-      { path: "/demo/DSC08410.ARW", name: "DSC08410.ARW", ext: "ARW", size_mb: 24.5, meta: "1/500s · f/8 · ISO200", svgHtml: makeDemoSvgThumb("#172554", "#3b82f6", "#bfdbfe", 72, 36, "M0 86 L54 50 L98 72 L144 48 L180 74 L180 120 L0 120 Z", "d10") },
-      { path: "/demo/DSC08411.ARW", name: "DSC08411.ARW", ext: "ARW", size_mb: 24.1, meta: "1/500s · f/8 · ISO200", svgHtml: makeDemoSvgThumb("#172554", "#3b82f6", "#bfdbfe", 112, 36, "M0 82 L40 60 L90 48 L142 66 L180 58 L180 120 L0 120 Z", "d11") },
-      { path: "/demo/DSC08412.JPG", name: "DSC08412.JPG", ext: "JPG", size_mb: 8.6,  meta: "1/500s · f/8 · ISO200", svgHtml: makeDemoSvgThumb("#1e293b", "#64748b", "#e2e8f0", 142, 36, "M0 84 L48 62 L102 52 L148 70 L180 60 L180 120 L0 120 Z", "d12") }
+      { path: "/demo/DSC08401.ARW", name: "DSC08401.ARW", ext: "ARW", size_mb: 24.4, meta: "1/250s · f/8 · ISO100", shutter: "1/250s", aperture: "f/8.0", iso: "100", focal_length: "24mm", svgHtml: makeDemoSvgThumb("#1e3a5f", "#e85d3f", "#fbbf24", 128, 44, "M0 88 L42 52 L88 76 L132 42 L180 78 L180 120 L0 120 Z", "d1") },
+      { path: "/demo/DSC08402.ARW", name: "DSC08402.ARW", ext: "ARW", size_mb: 24.1, meta: "1/60s · f/8 · ISO100",  shutter: "1/60s",  aperture: "f/8.0", iso: "100", focal_length: "24mm", svgHtml: makeDemoSvgThumb("#2c4c7a", "#f97316", "#fde68a", 128, 44, "M0 88 L42 52 L88 76 L132 42 L180 78 L180 120 L0 120 Z", "d2") },
+      { path: "/demo/DSC08403.ARW", name: "DSC08403.ARW", ext: "ARW", size_mb: 24.6, meta: "1/15s · f/8 · ISO100",  shutter: "1/15s",  aperture: "f/8.0", iso: "100", focal_length: "24mm", svgHtml: makeDemoSvgThumb("#476b9e", "#fb923c", "#fef3c7", 128, 44, "M0 88 L42 52 L88 76 L132 42 L180 78 L180 120 L0 120 Z", "d3") },
+      { path: "/demo/DSC08404.ARW", name: "DSC08404.ARW", ext: "ARW", size_mb: 23.9, meta: "0.5s · f/11 · ISO100",  shutter: "0.5s",   aperture: "f/11",  iso: "100", focal_length: "35mm", svgHtml: makeDemoSvgThumb("#0f293a", "#1e607a", "#7dd3fc", 46, 34, "M0 84 L55 58 L108 72 L152 48 L180 70 L180 120 L0 120 Z", "d4") },
+      { path: "/demo/DSC08405.ARW", name: "DSC08405.ARW", ext: "ARW", size_mb: 24.0, meta: "0.5s · f/11 · ISO100",  shutter: "0.5s",   aperture: "f/11",  iso: "100", focal_length: "35mm", svgHtml: makeDemoSvgThumb("#0f293a", "#216985", "#93c5fd", 48, 34, "M0 84 L55 58 L108 72 L152 48 L180 70 L180 120 L0 120 Z", "d5") },
+      { path: "/demo/DSC08406.ARW", name: "DSC08406.ARW", ext: "ARW", size_mb: 24.2, meta: "0.5s · f/11 · ISO100",  shutter: "0.5s",   aperture: "f/11",  iso: "100", focal_length: "35mm", svgHtml: makeDemoSvgThumb("#102c3d", "#24728f", "#bae6fd", 50, 34, "M0 84 L55 58 L108 72 L152 48 L180 70 L180 120 L0 120 Z", "d6") },
+      { path: "/demo/DSC08407.ARW", name: "DSC08407.ARW", ext: "ARW", size_mb: 24.8, meta: "15s · f/2.8 · ISO1600", shutter: "15s",    aperture: "f/2.8", iso: "1600", focal_length: "16mm", svgHtml: makeDemoSvgThumb("#090b1a", "#1e1b4b", "#312e81", 92, 28, "M0 92 L48 64 L96 80 L146 54 L180 82 L180 120 L0 120 Z", "d7") },
+      { path: "/demo/DSC08408.ARW", name: "DSC08408.ARW", ext: "ARW", size_mb: 24.7, meta: "15s · f/2.8 · ISO1600", shutter: "15s",    aperture: "f/2.8", iso: "1600", focal_length: "16mm", svgHtml: makeDemoSvgThumb("#090b1a", "#1e1b4b", "#3b2f8f", 96, 26, "M0 92 L48 64 L96 80 L146 54 L180 82 L180 120 L0 120 Z", "d8") },
+      { path: "/demo/DSC08409.ARW", name: "DSC08409.ARW", ext: "ARW", size_mb: 24.3, meta: "1/500s · f/8 · ISO200", shutter: "1/500s", aperture: "f/8.0", iso: "200", focal_length: "50mm", svgHtml: makeDemoSvgThumb("#172554", "#3b82f6", "#bfdbfe", 36, 36, "M0 86 L34 56 L78 74 L124 44 L180 68 L180 120 L0 120 Z", "d9") },
+      { path: "/demo/DSC08410.ARW", name: "DSC08410.ARW", ext: "ARW", size_mb: 24.5, meta: "1/500s · f/8 · ISO200", shutter: "1/500s", aperture: "f/8.0", iso: "200", focal_length: "50mm", svgHtml: makeDemoSvgThumb("#172554", "#3b82f6", "#bfdbfe", 72, 36, "M0 86 L54 50 L98 72 L144 48 L180 74 L180 120 L0 120 Z", "d10") },
+      { path: "/demo/DSC08411.ARW", name: "DSC08411.ARW", ext: "ARW", size_mb: 24.1, meta: "1/500s · f/8 · ISO200", shutter: "1/500s", aperture: "f/8.0", iso: "200", focal_length: "50mm", svgHtml: makeDemoSvgThumb("#172554", "#3b82f6", "#bfdbfe", 112, 36, "M0 82 L40 60 L90 48 L142 66 L180 58 L180 120 L0 120 Z", "d11") },
+      { path: "/demo/DSC08412.JPG", name: "DSC08412.JPG", ext: "JPG", size_mb: 8.6,  meta: "1/500s · f/8 · ISO200", shutter: "1/500s", aperture: "f/8.0", iso: "200", focal_length: "50mm", svgHtml: makeDemoSvgThumb("#1e293b", "#64748b", "#e2e8f0", 142, 36, "M0 84 L48 62 L102 52 L148 70 L180 60 L180 120 L0 120 Z", "d12") }
     ];
 
     const DEMO_STATE = {
@@ -1659,11 +1958,17 @@
       idle_timeout_sec: 15,
       frame_count: 0,
       queue_size: 0,
+      batch_import_active: false,
+      batch_import_total: 0,
       idle_countdown_sec: null,
       has_live_preview: false,
       preview_version: 0,
+      preview_source: "manual",
       recent_frames: [],
-      output_dir: "FieldLab Demo (Static Preview)",
+      output_dir: "/Users/demo/FieldLab_Output",
+      export_base_dir: "/Users/demo/FieldLab_Output",
+      export_subfolder: "",
+      export_layout: "together",
       gallery: [],
       sources: [{ connected: true, camera_model: "Sony A7M3 (Demo)", last_error: null }],
       autopilot: {
@@ -1706,6 +2011,35 @@
         return okJson({ ok: true });
       }
       if (u.startsWith("/api/network")) return okJson({ ok: true, ip: "GitHub Pages Demo", url: window.location.href });
+      if (u.startsWith("/api/export/config")) {
+        const base = String(body.base_dir || "").trim().replace(/[\\/]+$/, "");
+        const sub = String(body.subfolder || "").trim();
+        DEMO_STATE.export_base_dir = base || DEMO_STATE.export_base_dir;
+        DEMO_STATE.export_subfolder = sub;
+        DEMO_STATE.export_layout = body.layout === "split" ? "split" : "together";
+        DEMO_STATE.output_dir = sub ? `${DEMO_STATE.export_base_dir}/${sub}` : DEMO_STATE.export_base_dir;
+        return okJson({ ok: true, output_dir: DEMO_STATE.output_dir, export_base_dir: DEMO_STATE.export_base_dir, export_subfolder: sub, export_layout: DEMO_STATE.export_layout });
+      }
+      if (u.startsWith("/api/import/info")) {
+        const q = new URL(u, window.location.origin).searchParams.get("path") || "";
+        const it = DEMO_IMPORT_FILES.find(f => f.path === q) || DEMO_IMPORT_FILES[0];
+        return okJson({
+          ok: true,
+          path: it.path,
+          name: it.name,
+          ext: it.ext,
+          size_mb: it.size_mb,
+          width: 6000,
+          height: 4000,
+          camera: "Sony ILCE-7M3",
+          lens: "FE 24-70mm F2.8 GM II",
+          shutter: it.shutter,
+          aperture: it.aperture,
+          iso: it.iso,
+          focal_length: it.focal_length,
+          date_taken: "2026:10:18 17:42:10",
+        });
+      }
       if (u.startsWith("/api/camera/settings")) {
         if (opts && opts.method === "POST") {
           return okJson({ ok: true, message: currentLang === "en" ? "Demo: settings applied to virtual Sony A7M3" : "演示模式：已同步参数到虚拟 Sony A7M3" });
@@ -1736,7 +2070,30 @@
       }
       if (u.startsWith("/api/import/folder")) {
         const n = (body.selected_files && body.selected_files.length) || DEMO_IMPORT_FILES.length;
-        return okJson({ ok: true, message: currentLang === "en" ? `Demo: queued ${n} selected photos (${body.mode}) — run locally to export real 16-bit TIFF + JPEG.` : `演示模式：已模拟按「${body.mode}」合成所选的 ${n} 张照片（本地运行 python run.py 可输出真实 16-bit TIFF + JPEG）。` });
+        DEMO_STATE.batch_import_active = true;
+        DEMO_STATE.batch_import_total = n;
+        DEMO_STATE.frame_count = 0;
+        DEMO_STATE.status = "receiving";
+        DEMO_STATE.preview_source = "import";
+        let step = 0;
+        const iv = setInterval(() => {
+          step += 1;
+          DEMO_STATE.frame_count = Math.min(n, step);
+          if (step >= n) {
+            clearInterval(iv);
+            DEMO_STATE.status = "finalizing";
+            setTimeout(() => {
+              DEMO_STATE.batch_import_active = false;
+              DEMO_STATE.frame_count = 0;
+              DEMO_STATE.status = "completed";
+            }, 600);
+          }
+        }, 280);
+        return okJson({ ok: true, count: n, message: `Demo queued ${n}` });
+      }
+      if (u.startsWith("/api/gallery/delete")) {
+        DEMO_STATE.gallery = DEMO_STATE.gallery.filter(g => g.session_id !== body.session_id);
+        return okJson({ ok: true });
       }
       if (u.startsWith("/api/finalize") || u.startsWith("/api/discard") || u.startsWith("/api/autopilot/cancel")) return okJson({ ok: true });
       return _origFetch(url, opts);
@@ -1858,6 +2215,44 @@
         importScanFailed: "扫描失败",
         importScanResult: "✅ 找到 {count} 张照片（共 {size}，预估耗时约 {min} 分钟）",
         importFailed: "导入失败",
+        importRememberClear: "💡 提示：连续合成多组照片时，合成完一组后记得取消选择上一组照片再选下一组。",
+        importClearSelectedBtn: "清空已选",
+        importIdlePickPrompt: "请勾选上方要合成的照片（已加载 {total} 张）",
+        importIdleSelected: "已选择 {count} / {total} 张照片（约 {size}），选好右侧模式后点击下方按钮开始合成。",
+        importRunningText: "⏳ 正在处理第 {done} / {total} 张照片...",
+        importFinalizingText: "⏳ 正在生成 16-bit TIFF 与 JPEG 成片...",
+        importDoneText: "✅ 本组 {total} 张照片合成完成！成片已保存到下方画廊。",
+        changeExportDirBtn: "📂 更改导出目录",
+        setExportTitle: "📂 成片导出目录设置",
+        setExportDesc: "成片会永久保存在下方本地磁盘目录（网页端不会过期），可选择目标目录并按需新建子文件夹：",
+        exportBasePlaceholder: "导出根目录，例如 /Users/.../Pictures",
+        exportSubPlaceholder: "新建子文件夹名（留空则直接放入上方目录）",
+        exportPickBtn: "📁 选择",
+        exportLayoutTogether: "📦 放一起（推荐）",
+        exportLayoutSplit: "🗂️ 分开（JPEG / TIFF）",
+        exportApplyBtn: "💾 应用导出目录",
+        exportSavedOk: "✅ 导出目录已生效",
+        exportNeedBase: "⚠️ 请先输入或选择导出根目录",
+        exportPreviewTogether: "输出路径：{dir}\n└─ 成片.jpg & 成片.tiff（同目录）",
+        exportPreviewSplit: "输出路径：{dir}\n├─ JPEG/成片.jpg\n└─ TIFF/成片.tiff",
+        lbZoomBtn: "🔍 100% 放大",
+        lbFitBtn: "⊡ 适应窗口",
+        lbInfoBtn: "ⓘ 照片信息",
+        lbSelectedBtn: "✓ 已选中",
+        lbUnselectedBtn: "+ 勾选此张",
+        lbInfoLoading: "正在读取 EXIF 信息...",
+        lbInfoFilename: "文件名",
+        lbInfoFormat: "格式",
+        lbInfoSize: "文件大小",
+        lbInfoDimensions: "分辨率",
+        lbInfoCamera: "相机",
+        lbInfoLens: "镜头",
+        lbInfoExposure: "曝光参数",
+        lbInfoFocal: "焦距",
+        lbInfoDate: "拍摄时间",
+        lbInfoPath: "文件路径",
+        thumbZoomTitle: "放大预览",
+        thumbInfoTitle: "照片信息",
 
         autoWarnStrip: "🤖 <strong>自动控参提示：</strong>远程修改快门/光圈或执行自动包围 HDR 时，请将相机顶部拨盘转至 <strong>M 档</strong>（或 A 档）。操作自动版时程序会自动协调 USB 控制权，结束后自动恢复手动监听。",
         liveviewPanelTitle: "实时取景 & 自动测光诊断",
@@ -2077,6 +2472,44 @@
         importScanFailed: "Scan failed",
         importScanResult: "✅ Found {count} photos ({size} total, est. ~{min} min)",
         importFailed: "Import failed",
+        importRememberClear: "💡 Tip: When stacking multiple groups in a row, remember to deselect the previous group before picking the next.",
+        importClearSelectedBtn: "Clear Selection",
+        importIdlePickPrompt: "Select photos above to stack ({total} loaded)",
+        importIdleSelected: "Selected {count} / {total} photos (~{size}). Choose a mode on the right and click below to stack.",
+        importRunningText: "⏳ Processing frame {done} / {total}...",
+        importFinalizingText: "⏳ Exporting 16-bit TIFF & JPEG...",
+        importDoneText: "✅ Finished stacking {total} photos! Saved to the gallery below.",
+        changeExportDirBtn: "📂 Export Folder",
+        setExportTitle: "📂 Export Directory Settings",
+        setExportDesc: "Finished stacks are saved permanently to your local disk (never expire in browser). Pick a target folder and optional subfolder:",
+        exportBasePlaceholder: "Base export folder, e.g. /Users/.../Pictures",
+        exportSubPlaceholder: "New subfolder name (optional)",
+        exportPickBtn: "📁 Browse",
+        exportLayoutTogether: "📦 Together (Recommended)",
+        exportLayoutSplit: "🗂️ Split (JPEG / TIFF)",
+        exportApplyBtn: "💾 Apply Export Folder",
+        exportSavedOk: "✅ Export folder updated",
+        exportNeedBase: "⚠️ Please enter or browse a base export folder",
+        exportPreviewTogether: "Output: {dir}\n└─ stack.jpg & stack.tiff (same folder)",
+        exportPreviewSplit: "Output: {dir}\n├─ JPEG/stack.jpg\n└─ TIFF/stack.tiff",
+        lbZoomBtn: "🔍 100% Zoom",
+        lbFitBtn: "⊡ Fit Window",
+        lbInfoBtn: "ⓘ Photo Info",
+        lbSelectedBtn: "✓ Selected",
+        lbUnselectedBtn: "+ Select",
+        lbInfoLoading: "Reading EXIF metadata...",
+        lbInfoFilename: "Filename",
+        lbInfoFormat: "Format",
+        lbInfoSize: "File Size",
+        lbInfoDimensions: "Resolution",
+        lbInfoCamera: "Camera",
+        lbInfoLens: "Lens",
+        lbInfoExposure: "Exposure",
+        lbInfoFocal: "Focal Length",
+        lbInfoDate: "Date Taken",
+        lbInfoPath: "File Path",
+        thumbZoomTitle: "Zoom Preview",
+        thumbInfoTitle: "Photo Info",
 
         autoWarnStrip: "🤖 <strong>Remote Control Tip:</strong> Switch your camera mode dial to <strong>M</strong> (or A) for remote shutter/aperture control and HDR bracketing. USB control is coordinated automatically and returns to manual listening when finished.",
         liveviewPanelTitle: "LiveView & Auto-Metering",
@@ -2299,13 +2732,16 @@
 
     function switchTab(tab) {
       if (!TAB_PANEL_MAP[tab]) tab = "manual";
-      const targetBtn = document.getElementById(TAB_BTN_MAP[tab]);
-      activateWithInkFill(targetBtn, document.querySelectorAll("ul.module-nav button"));
 
-      if (tab === activeTab && tabSlideAnims.length === 0) {
-        renderContextualHelp();
+      // Click-priority: if clicking the tab we are ALREADY on or ALREADY sliding toward,
+      // let the current in-flight animation finish undisturbed.
+      if (tab === activeTab) {
+        if (tabSlideAnims.length === 0) renderContextualHelp();
         return;
       }
+
+      const targetBtn = document.getElementById(TAB_BTN_MAP[tab]);
+      activateWithInkFill(targetBtn, document.querySelectorAll("ul.module-nav button"));
 
       const prevTab = activeTab;
       const fromIdx = TAB_ORDER.indexOf(prevTab);
@@ -2336,13 +2772,12 @@
       const ease = cs.getPropertyValue("--tab-slide-ease").trim() || "cubic-bezier(0.65, 0, 0.35, 1)";
       const minOp = 1 - 0.35;
 
-      // Multi-section sublinear duration: t * sqrt(n + 1) where n = skipped intermediate sections
-      const fullStepDist = Math.abs(toIdx - fromIdx);
-      const skippedN = Math.max(0, fullStepDist - 1);
-      const fullDurSec = skippedN > 0 ? baseSec * Math.sqrt(skippedN + 1) : baseSec;
+      // Sublinear distance-proportional duration from live camera position (mid-flight retargeting)
       const remDist = Math.abs(toIdx - liveCamIdx);
-      const scale = fullStepDist > 0 ? Math.min(1, Math.max(0.22, remDist / fullStepDist)) : 1;
-      const durationMs = Math.max(120, Math.round(fullDurSec * scale * 1000));
+      const durSec = remDist <= 1
+        ? baseSec * Math.max(0.25, remDist)
+        : baseSec * Math.sqrt(remDist);
+      const durationMs = Math.max(180, Math.round(durSec * 1000));
 
       panels.forEach((p, i) => {
         p.classList.add("sliding");
@@ -2456,11 +2891,36 @@
       else { lastGalleryKey = ""; pollStatus(); }
     }
 
-    async function deleteItem(sessionId) {
+    async function deleteItem(sessionId, btnEl) {
       if (!confirm(t("confirmDelete", { id: sessionId }))) return;
       const res = await apiPost("/api/gallery/delete", { session_id: sessionId });
-      if (!res.ok) alert(t("deleteFailed") + (res.message || t("unknownErr")));
-      else { lastGalleryKey = ""; pollStatus(); }
+      if (!res.ok) {
+        alert(t("deleteFailed") + (res.message || t("unknownErr")));
+        return;
+      }
+      const card = btnEl ? btnEl.closest(".gal-item") : null;
+      const grid = document.getElementById("galleryGrid");
+      if (card && grid) {
+        const siblings = Array.from(grid.querySelectorAll(".gal-item")).filter(el => el !== card);
+        const firstRects = new Map(siblings.map(el => [el, el.getBoundingClientRect()]));
+        card.classList.add("deleting");
+        await new Promise(r => setTimeout(r, 290));
+        card.remove();
+        siblings.forEach(el => {
+          const prev = firstRects.get(el);
+          const next = el.getBoundingClientRect();
+          const dx = prev.left - next.left;
+          const dy = prev.top - next.top;
+          if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+            el.animate(
+              [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "translate(0, 0)" }],
+              { duration: 300, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+            );
+          }
+        });
+      }
+      lastGalleryKey = "";
+      pollStatus();
     }
 
     /* ================================================================
@@ -2533,11 +2993,15 @@
           ? item.svgHtml
           : `<img src="/api/import/thumb?path=${encodeURIComponent(item.path)}&size=300" alt="${escapeHtml(item.name)}" loading="lazy" />`;
         return `
-          <div class="thumb-card ${isSel ? "selected" : ""}" onclick="toggleImportThumb(${idx}, event)">
+          <div class="thumb-card ${isSel ? "selected" : ""}" onclick="toggleImportThumb(${idx}, event)" ondblclick="openThumbLightbox(${idx}, false, event)">
             <div class="thumb-img-wrap">
               ${visual}
               <span class="thumb-check">${isSel ? "#" + (selOrder + 1) : ""}</span>
               <span class="thumb-ext">${escapeHtml(item.ext || "IMG")}</span>
+              <div class="thumb-actions">
+                <button type="button" class="thumb-act-btn" title="${escapeHtml(t("thumbZoomTitle"))}" onclick="openThumbLightbox(${idx}, false, event)">🔍</button>
+                <button type="button" class="thumb-act-btn" title="${escapeHtml(t("thumbInfoTitle"))}" onclick="openThumbLightbox(${idx}, true, event)">ⓘ</button>
+              </div>
             </div>
             <div class="thumb-meta">
               <div class="thumb-name" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</div>
@@ -2548,6 +3012,141 @@
       }).join("");
       updateImportSelectionUI();
     }
+
+    /* Lightbox Zoom Preview & EXIF Info */
+    let lbCurrentIdx = -1;
+    let lbZoomed = false;
+    let lbShowInfo = false;
+    const photoInfoCache = new Map();
+
+    function openThumbLightbox(idx, showInfo = false, ev = null) {
+      if (ev && ev.stopPropagation) ev.stopPropagation();
+      if (idx < 0 || idx >= importThumbItems.length) return;
+      lbCurrentIdx = idx;
+      lbZoomed = false;
+      lbShowInfo = !!showInfo;
+      renderLightboxContent();
+      document.getElementById("thumbLightboxBackdrop").classList.add("open");
+      document.getElementById("thumbLightboxModal").classList.add("open");
+    }
+
+    function closeThumbLightbox() {
+      document.getElementById("thumbLightboxBackdrop").classList.remove("open");
+      document.getElementById("thumbLightboxModal").classList.remove("open");
+      lbCurrentIdx = -1;
+    }
+
+    function stepThumbLightbox(delta) {
+      if (!importThumbItems.length || lbCurrentIdx < 0) return;
+      lbCurrentIdx = (lbCurrentIdx + delta + importThumbItems.length) % importThumbItems.length;
+      lbZoomed = false;
+      renderLightboxContent();
+    }
+
+    function toggleLightboxZoom() {
+      lbZoomed = !lbZoomed;
+      const stage = document.getElementById("lbStage");
+      const btn = document.getElementById("lbZoomBtn");
+      if (stage) stage.classList.toggle("zoomed", lbZoomed);
+      if (btn) btn.textContent = lbZoomed ? t("lbFitBtn") : t("lbZoomBtn");
+    }
+
+    function toggleLightboxInfo() {
+      lbShowInfo = !lbShowInfo;
+      const body = document.getElementById("lbBody");
+      const btn = document.getElementById("lbInfoBtn");
+      if (body) body.classList.toggle("with-info", lbShowInfo);
+      if (btn) btn.classList.toggle("active", lbShowInfo);
+      if (lbShowInfo && lbCurrentIdx >= 0) loadLightboxExif(importThumbItems[lbCurrentIdx]);
+    }
+
+    function toggleLightboxSelect() {
+      if (lbCurrentIdx < 0 || lbCurrentIdx >= importThumbItems.length) return;
+      toggleImportThumb(lbCurrentIdx, null);
+      updateLightboxSelectBtn();
+    }
+
+    function updateLightboxSelectBtn() {
+      const btn = document.getElementById("lbSelectBtn");
+      if (!btn || lbCurrentIdx < 0 || lbCurrentIdx >= importThumbItems.length) return;
+      const item = importThumbItems[lbCurrentIdx];
+      const isSel = importSelectedPaths.includes(item.path);
+      btn.classList.toggle("active", isSel);
+      btn.textContent = isSel ? t("lbSelectedBtn") : t("lbUnselectedBtn");
+    }
+
+    function renderLightboxContent() {
+      const item = importThumbItems[lbCurrentIdx];
+      if (!item) return;
+      document.getElementById("lbTitle").textContent = `${lbCurrentIdx + 1} / ${importThumbItems.length} · ${item.name}`;
+      const stage = document.getElementById("lbStage");
+      stage.classList.toggle("zoomed", lbZoomed);
+      document.getElementById("lbZoomBtn").textContent = lbZoomed ? t("lbFitBtn") : t("lbZoomBtn");
+      document.getElementById("lbBody").classList.toggle("with-info", lbShowInfo);
+      document.getElementById("lbInfoBtn").classList.toggle("active", lbShowInfo);
+      updateLightboxSelectBtn();
+
+      const img = document.getElementById("lbImg");
+      if (item.svgHtml) {
+        img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(item.svgHtml);
+      } else {
+        img.src = `/api/import/thumb?path=${encodeURIComponent(item.path)}&size=1400`;
+      }
+      img.alt = item.name;
+
+      if (lbShowInfo) loadLightboxExif(item);
+    }
+
+    async function loadLightboxExif(item) {
+      const panel = document.getElementById("lbInfoPanel");
+      if (!panel || !item) return;
+      const renderRows = info => {
+        const expParts = [info.shutter, info.aperture, info.iso ? `ISO ${info.iso}` : ""].filter(Boolean);
+        const rows = [
+          [t("lbInfoFilename"), info.name || item.name],
+          [t("lbInfoFormat"), info.ext || item.ext || "--"],
+          [t("lbInfoSize"), info.size_mb !== undefined ? `${info.size_mb} MB` : `${item.size_mb ?? 0} MB`],
+          [t("lbInfoDimensions"), (info.width && info.height) ? `${info.width} × ${info.height}` : "--"],
+          [t("lbInfoCamera"), info.camera || "--"],
+          [t("lbInfoLens"), info.lens || "--"],
+          [t("lbInfoExposure"), expParts.length ? expParts.join(" · ") : "--"],
+          [t("lbInfoFocal"), info.focal_length || "--"],
+          [t("lbInfoDate"), info.date_taken || info.modified || "--"],
+          [t("lbInfoPath"), info.path || item.path],
+        ];
+        panel.innerHTML = rows.map(([k, v]) => `
+          <div class="lb-info-row">
+            <span class="lb-info-k">${escapeHtml(k)}</span>
+            <span class="lb-info-v">${escapeHtml(v)}</span>
+          </div>
+        `).join("");
+      };
+
+      if (photoInfoCache.has(item.path)) {
+        renderRows(photoInfoCache.get(item.path));
+        return;
+      }
+      panel.innerHTML = `<div style="color:var(--muted);padding:12px 4px;">${escapeHtml(t("lbInfoLoading"))}</div>`;
+      try {
+        const res = await fetch(`/api/import/info?path=${encodeURIComponent(item.path)}`);
+        const data = await res.json();
+        if (data && data.ok) {
+          photoInfoCache.set(item.path, data);
+          if (lbCurrentIdx >= 0 && importThumbItems[lbCurrentIdx] && importThumbItems[lbCurrentIdx].path === item.path) {
+            renderRows(data);
+          }
+          return;
+        }
+      } catch {}
+      renderRows({ name: item.name, ext: item.ext, size_mb: item.size_mb, path: item.path });
+    }
+
+    document.addEventListener("keydown", e => {
+      if (lbCurrentIdx < 0) return;
+      if (e.key === "Escape") closeThumbLightbox();
+      else if (e.key === "ArrowLeft") stepThumbLightbox(-1);
+      else if (e.key === "ArrowRight") stepThumbLightbox(1);
+    });
 
     function toggleImportThumb(idx, ev) {
       const item = importThumbItems[idx];
@@ -2585,6 +3184,30 @@
       renderImportThumbGrid();
     }
 
+    let wasBatchImportActive = false;
+    let lastBatchImportTotal = 0;
+    let importDoneHideTimer = null;
+
+    function updateImportIdleSummary() {
+      if (wasBatchImportActive) return;
+      const sum = document.getElementById("importScanSummary");
+      if (!sum) return;
+      const total = importThumbItems.length;
+      const count = importSelectedPaths.length;
+      if (total === 0) {
+        sum.textContent = t("importSummaryDefault");
+        return;
+      }
+      if (count === 0) {
+        sum.textContent = t("importIdlePickPrompt", { total });
+        return;
+      }
+      const selSet = new Set(importSelectedPaths);
+      const totalMb = importThumbItems.reduce((acc, it) => acc + (selSet.has(it.path) ? (Number(it.size_mb) || 0) : 0), 0);
+      const sizeStr = totalMb >= 1024 ? `${(totalMb / 1024).toFixed(2)} GB` : `${totalMb.toFixed(1)} MB`;
+      sum.textContent = t("importIdleSelected", { count, total, size: sizeStr });
+    }
+
     function updateImportSelectionUI() {
       const count = importSelectedPaths.length;
       const total = importThumbItems.length;
@@ -2602,6 +3225,7 @@
           startBtn.textContent = t("startImportBtn");
         }
       }
+      updateImportIdleSummary();
     }
 
     async function pickImportFolder() {
@@ -2641,7 +3265,6 @@
     async function startImportFolder() {
       const folder = document.getElementById("importFolderInput").value.trim();
       const recursive = document.getElementById("importRecursiveCheck").checked;
-      const sum = document.getElementById("importScanSummary");
       if (!folder && !importSelectedPaths.length) { alert(t("importNeedFolderAlert")); return; }
       if (importThumbItems.length > 0 && importSelectedPaths.length === 0) {
         alert(currentLang === "en" ? "Please select at least one thumbnail first." : "请先勾选至少一张缩略图照片");
@@ -2661,8 +3284,24 @@
         payload.selected_files = importSelectedPaths;
       }
       const res = await apiPost("/api/import/folder", payload);
-      if (!res.ok) alert(res.message || t("importFailed"));
-      else { sum.textContent = "🚀 " + res.message; pollStatus(); }
+      if (!res.ok) {
+        alert(res.message || t("importFailed"));
+        return;
+      }
+      if (importDoneHideTimer) { clearTimeout(importDoneHideTimer); importDoneHideTimer = null; }
+      wasBatchImportActive = true;
+      lastBatchImportTotal = res.count || importSelectedPaths.length || 1;
+      const box = document.getElementById("importProgressBox");
+      if (box) box.classList.add("visible");
+      const lbl = document.getElementById("importProgressLabel");
+      const pctEl = document.getElementById("importProgressPct");
+      const fill = document.getElementById("importProgressFill");
+      if (lbl) lbl.textContent = t("importRunningText", { done: 0, total: lastBatchImportTotal });
+      if (pctEl) pctEl.textContent = "0%";
+      if (fill) fill.style.width = "4%";
+      const sum = document.getElementById("importScanSummary");
+      if (sum) sum.textContent = t("importRunningText", { done: 0, total: lastBatchImportTotal });
+      pollStatus();
     }
 
     /* ================================================================
@@ -3430,6 +4069,62 @@
       }
     }
 
+    /* Export Directory Config */
+    let currentExportLayout = "together";
+
+    function setExportLayout(layout) {
+      currentExportLayout = layout === "split" ? "split" : "together";
+      const btnT = document.getElementById("exportLayoutTogether");
+      const btnS = document.getElementById("exportLayoutSplit");
+      if (btnT) btnT.classList.toggle("active", currentExportLayout === "together");
+      if (btnS) btnS.classList.toggle("active", currentExportLayout === "split");
+      updateExportPathPreview();
+    }
+
+    function updateExportPathPreview() {
+      const base = (document.getElementById("exportBaseDirInput") || {}).value || "";
+      const sub = (document.getElementById("exportSubfolderInput") || {}).value || "";
+      const preview = document.getElementById("exportPathPreview");
+      if (!preview) return;
+      const cleanBase = base.trim().replace(/[\\/]+$/, "");
+      const cleanSub = sub.trim().replace(/[\\/:*?"<>|]+/g, "_");
+      const fullDir = cleanBase ? (cleanSub ? `${cleanBase}/${cleanSub}` : cleanBase) : "(未设置)";
+      preview.textContent = currentExportLayout === "split"
+        ? t("exportPreviewSplit", { dir: fullDir })
+        : t("exportPreviewTogether", { dir: fullDir });
+    }
+
+    async function pickExportBaseDir() {
+      const res = await apiPost("/api/import/pick_folder");
+      if (res.ok && res.folder) {
+        const el = document.getElementById("exportBaseDirInput");
+        if (el) el.value = res.folder;
+        updateExportPathPreview();
+      }
+    }
+
+    async function applyExportConfig() {
+      const base = ((document.getElementById("exportBaseDirInput") || {}).value || "").trim();
+      const subfolder = ((document.getElementById("exportSubfolderInput") || {}).value || "").trim();
+      const tip = document.getElementById("exportSaveTip");
+      if (!base) {
+        if (tip) { tip.style.color = "#ef4444"; tip.textContent = t("exportNeedBase"); }
+        return;
+      }
+      const res = await apiPost("/api/export/config", {
+        base_dir: base,
+        subfolder,
+        layout: currentExportLayout,
+      });
+      if (!res.ok) {
+        if (tip) { tip.style.color = "#ef4444"; tip.textContent = "⚠️ " + (res.message || t("unknownErr")); }
+        return;
+      }
+      if (tip) { tip.style.color = "#22c55e"; tip.textContent = t("exportSavedOk"); }
+      lastGalleryKey = "";
+      pollStatus();
+    }
+
     async function detectLanIp() {
       const input = document.getElementById("lanUrlInput");
       const tip = document.getElementById("lanCopyTip");
@@ -3496,6 +4191,7 @@
       const zoomEl = document.getElementById("importThumbZoom");
       if (zoomEl) onImportThumbZoom(zoomEl.value);
       updateImportSelectionUI();
+      updateExportPathPreview();
       renderContextualHelp();
       if (lastLanIp) {
         document.getElementById("lanCopyTip").textContent = t("lanActiveIp", { ip: lastLanIp });
@@ -4215,7 +4911,7 @@
               </div>
               <div class="gal-actions">
                 <button class="secondary" onclick="renameItem(${safeSidJs})">${escapeHtml(t("renameBtn"))}</button>
-                <button class="danger" onclick="deleteItem(${safeSidJs})">${escapeHtml(t("deleteBtn"))}</button>
+                <button class="danger" onclick="deleteItem(${safeSidJs}, this)">${escapeHtml(t("deleteBtn"))}</button>
               </div>
             </div>
           </div>
@@ -4325,7 +5021,8 @@
 
       const liveImg = document.getElementById("liveImg");
       const previewEmpty = document.getElementById("previewEmpty");
-      if (!st.has_live_preview) {
+      const showManualLive = !!(st.has_live_preview && st.preview_source !== "import");
+      if (!showManualLive) {
         lastPreviewVersion = -1;
         liveImg.style.display = "none";
         liveImg.removeAttribute("src");
@@ -4335,6 +5032,57 @@
         liveImg.src = `/preview/live.jpg?v=${st.preview_version}&t=${Date.now()}`;
         liveImg.style.display = "block";
         previewEmpty.style.display = "none";
+      }
+
+      // BatchLab live progress bar & 3-state status summary
+      const impBox = document.getElementById("importProgressBox");
+      const impLbl = document.getElementById("importProgressLabel");
+      const impPct = document.getElementById("importProgressPct");
+      const impFill = document.getElementById("importProgressFill");
+      const impSum = document.getElementById("importScanSummary");
+      if (st.batch_import_active) {
+        if (importDoneHideTimer) { clearTimeout(importDoneHideTimer); importDoneHideTimer = null; }
+        wasBatchImportActive = true;
+        const tot = st.batch_import_total || lastBatchImportTotal || 1;
+        lastBatchImportTotal = tot;
+        const done = Math.min(tot, st.frame_count || 0);
+        const isFinalizing = st.status === "finalizing" || done >= tot;
+        const pct = isFinalizing ? 96 : Math.max(4, Math.round((done / tot) * 92));
+        const txt = isFinalizing
+          ? t("importFinalizingText")
+          : t("importRunningText", { done, total: tot });
+        if (impBox) impBox.classList.add("visible");
+        if (impLbl) impLbl.textContent = txt;
+        if (impPct) impPct.textContent = `${pct}%`;
+        if (impFill) impFill.style.width = `${pct}%`;
+        if (impSum) impSum.textContent = txt;
+      } else if (wasBatchImportActive) {
+        wasBatchImportActive = false;
+        const doneTxt = t("importDoneText", { total: lastBatchImportTotal || 1 });
+        if (impBox) impBox.classList.add("visible");
+        if (impLbl) impLbl.textContent = doneTxt;
+        if (impPct) impPct.textContent = "100%";
+        if (impFill) impFill.style.width = "100%";
+        if (impSum) impSum.textContent = doneTxt;
+        importDoneHideTimer = setTimeout(() => {
+          if (impBox && !wasBatchImportActive) impBox.classList.remove("visible");
+          updateImportIdleSummary();
+        }, 3800);
+      }
+
+      // Sync Export Directory settings when user isn't editing inputs
+      const expBaseEl = document.getElementById("exportBaseDirInput");
+      const expSubEl = document.getElementById("exportSubfolderInput");
+      if (expBaseEl && document.activeElement !== expBaseEl && st.export_base_dir && !expBaseEl.value) {
+        expBaseEl.value = st.export_base_dir;
+      }
+      if (expSubEl && document.activeElement !== expSubEl && typeof st.export_subfolder === "string" && !expSubEl.dataset.dirty) {
+        expSubEl.value = st.export_subfolder;
+      }
+      if (st.export_layout && !document.getElementById("settingsDrawer").classList.contains("open")) {
+        setExportLayout(st.export_layout);
+      } else {
+        updateExportPathPreview();
       }
 
       const logEl = document.getElementById("frameLog");
@@ -4412,10 +5160,6 @@
 
     // Boot
     applyThemeImmediate(currentThemeName);
-    document.getElementById("importFolderInput").value = "/Demo/川西风光_12张示例";
-    importThumbItems = DEMO_IMPORT_FILES.slice();
-    importSelectedPaths = DEMO_IMPORT_FILES.slice(0, 6).map(x => x.path);
-    renderImportThumbGrid();
     setLanguage(currentLang);
     pollStatus();
     setInterval(pollStatus, 800);
