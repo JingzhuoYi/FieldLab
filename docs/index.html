@@ -3252,7 +3252,7 @@
         return;
       }
       importThumbItems = Array.isArray(res.files) ? res.files : [];
-      importSelectedPaths = importThumbItems.map(f => f.path);
+      importSelectedPaths = [];
       lastClickedThumbIdx = -1;
       renderImportThumbGrid();
 
