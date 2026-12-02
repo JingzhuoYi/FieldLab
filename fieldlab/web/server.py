@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import hmac
 import json
 import logging
 import mimetypes
 import platform
+import secrets
 import socket
 import subprocess
 import threading
@@ -11,7 +13,7 @@ import urllib.parse
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Optional, Set
 
 from ..camera.autopilot import AutoPilotEngine
 from ..camera.camera_control import CameraController
@@ -25,6 +27,20 @@ from ..sources.base import FrameSource
 logger = logging.getLogger(__name__)
 
 STATIC_INDEX = Path(__file__).parent / "index.html"
+
+TOKEN_COOKIE = "fl_token"
+LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
+
+
+def _is_loopback_ip(ip: str) -> bool:
+    return ip.startswith("127.") or ip in ("::1", "::ffff:127.0.0.1")
+
+
+def _host_without_port(host_header: str) -> str:
+    host = (host_header or "").strip().lower()
+    if host.startswith("["):
+        return host[1:].split("]", 1)[0]
+    return host.rsplit(":", 1)[0] if host.count(":") == 1 else host
 
 
 def get_lan_ip() -> str:
@@ -75,12 +91,125 @@ class FieldLabWebServer:
         self._httpd: Optional[ThreadingHTTPServer] = None
         self._thread: Optional[threading.Thread] = None
 
+        # LAN access (phone on the same Wi-Fi) is opt-in and always token-protected.
+        self.access_token: Optional[str] = None
+        if cfg.web.allow_lan:
+            self.access_token = (cfg.web.access_token or "").strip() or secrets.token_urlsafe(16)
+
+        # Folders whose photos may be served as thumbnails / EXIF info.
+        self._allowed_roots: Set[Path] = set()
+        self._roots_lock = threading.Lock()
+        for root in (cfg.incoming_path, cfg.output_path):
+            self.allow_root(root)
+
+    # ------------------------------------------------------------------
+    # Access control helpers
+    # ------------------------------------------------------------------
+    @property
+    def lan_url(self) -> Optional[str]:
+        if not self.access_token:
+            return None
+        return f"http://{get_lan_ip()}:{int(self.cfg.web.port)}/?token={self.access_token}"
+
+    def token_matches(self, candidate: Optional[str]) -> bool:
+        if not self.access_token or not candidate:
+            return False
+        return hmac.compare_digest(candidate.encode("utf-8"), self.access_token.encode("utf-8"))
+
+    def allow_root(self, folder: Path) -> None:
+        try:
+            resolved = Path(folder).expanduser().resolve()
+        except OSError:
+            return
+        with self._roots_lock:
+            self._allowed_roots.add(resolved)
+
+    def is_path_allowed(self, target: Path) -> bool:
+        try:
+            resolved = Path(target).expanduser().resolve()
+        except OSError:
+            return False
+        with self._roots_lock:
+            roots = list(self._allowed_roots)
+        export_base = getattr(self.pipeline, "_export_base_dir", None)
+        if export_base:
+            try:
+                roots.append(Path(export_base).expanduser().resolve())
+            except OSError:
+                pass
+        for root in roots:
+            try:
+                resolved.relative_to(root)
+                return True
+            except ValueError:
+                continue
+        return False
+
     def start(self) -> None:
         server_ref = self
 
         class Handler(BaseHTTPRequestHandler):
             def log_message(self, format: str, *args) -> None:
                 return
+
+            # ---------------- access control ----------------
+            def _is_trusted_local(self) -> bool:
+                """Same-machine request addressed to a loopback host name.
+
+                Checking the Host header too blocks DNS-rebinding pages that reach
+                127.0.0.1 under a foreign domain name.
+                """
+                client_ip = str(self.client_address[0]) if self.client_address else ""
+                host = _host_without_port(self.headers.get("Host", ""))
+                return _is_loopback_ip(client_ip) and host in LOOPBACK_HOSTS
+
+            def _request_token(self, query: dict) -> Optional[str]:
+                header_tok = self.headers.get("X-FieldLab-Token")
+                if header_tok:
+                    return header_tok.strip()
+                cookie_header = self.headers.get("Cookie", "")
+                for part in cookie_header.split(";"):
+                    name, _, value = part.strip().partition("=")
+                    if name == TOKEN_COOKIE and value:
+                        return value
+                q = query.get("token", [""])[0]
+                return q or None
+
+            def _authorize(self, query: dict) -> bool:
+                if self._is_trusted_local():
+                    return True
+                if server_ref.token_matches(self._request_token(query)):
+                    return True
+                msg = (
+                    "FieldLab: 访问被拒绝。请使用电脑端「设置 → 手机访问网址」中带口令的完整网址打开；"
+                    "如未开启手机访问，请用 `python run.py --lan` 启动。\n"
+                    "Access denied. Open the full URL (with token) shown in Settings on the computer, "
+                    "or start FieldLab with `python run.py --lan`."
+                ).encode("utf-8")
+                self.send_response(HTTPStatus.FORBIDDEN)
+                self.send_header("Content-Type", "text/plain; charset=utf-8")
+                self.send_header("Content-Length", str(len(msg)))
+                self.end_headers()
+                self.wfile.write(msg)
+                return False
+
+            def _check_post_headers(self) -> bool:
+                """Block cross-site form/`text/plain` posts (CSRF) and foreign origins."""
+                ctype = (self.headers.get("Content-Type", "") or "").split(";")[0].strip().lower()
+                if ctype != "application/json":
+                    self._send_json({"ok": False, "error": "Content-Type must be application/json"},
+                                    HTTPStatus.UNSUPPORTED_MEDIA_TYPE)
+                    return False
+                origin = self.headers.get("Origin")
+                if origin and origin != "null":
+                    origin_host = urllib.parse.urlparse(origin).netloc.lower()
+                    if origin_host != (self.headers.get("Host", "") or "").lower():
+                        self._send_json({"ok": False, "error": "Cross-origin request blocked"}, HTTPStatus.FORBIDDEN)
+                        return False
+                elif origin == "null":
+                    self._send_json({"ok": False, "error": "Cross-origin request blocked"}, HTTPStatus.FORBIDDEN)
+                    return False
+                return True
 
             def _send_json(self, payload: dict, status: int = HTTPStatus.OK) -> None:
                 body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
@@ -127,6 +256,22 @@ class FieldLabWebServer:
                 route = parsed.path
                 query = urllib.parse.parse_qs(parsed.query)
 
+                if not self._authorize(query):
+                    return
+
+                # Phone opened the tokenised URL: remember the token in a cookie and drop it from the address bar.
+                url_token = query.get("token", [""])[0]
+                if url_token and server_ref.token_matches(url_token) and route in ("/", "/index.html"):
+                    self.send_response(HTTPStatus.FOUND)
+                    self.send_header(
+                        "Set-Cookie",
+                        f"{TOKEN_COOKIE}={url_token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=2592000",
+                    )
+                    self.send_header("Location", "/")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+
                 if route == "/" or route == "/index.html":
                     html = STATIC_INDEX.read_bytes()
                     self.send_response(HTTPStatus.OK)
@@ -153,7 +298,8 @@ class FieldLabWebServer:
                         "ok": True,
                         "ip": ip,
                         "port": port,
-                        "url": f"http://{ip}:{port}",
+                        "lan_enabled": bool(server_ref.access_token),
+                        "url": server_ref.lan_url,
                     })
                     return
 
@@ -173,6 +319,9 @@ class FieldLabWebServer:
                     if not raw_path or not target.exists() or not target.is_file() or not is_supported_image(target):
                         self.send_error(HTTPStatus.NOT_FOUND, "Thumbnail not found")
                         return
+                    if not server_ref.is_path_allowed(target):
+                        self.send_error(HTTPStatus.FORBIDDEN, "Path is outside the scanned import folders")
+                        return
                     thumb_bytes = render_thumbnail_jpeg(target, max_edge=max_edge)
                     if not thumb_bytes:
                         self.send_error(HTTPStatus.INTERNAL_SERVER_ERROR, "Failed to render thumbnail")
@@ -190,6 +339,9 @@ class FieldLabWebServer:
                     target = Path(raw_path).expanduser()
                     if not raw_path or not target.exists() or not target.is_file() or not is_supported_image(target):
                         self._send_json({"ok": False, "error": "照片不存在"}, HTTPStatus.NOT_FOUND)
+                        return
+                    if not server_ref.is_path_allowed(target):
+                        self._send_json({"ok": False, "error": "只能查看已扫描导入目录中的照片"}, HTTPStatus.FORBIDDEN)
                         return
                     try:
                         self._send_json(read_photo_info(target))
@@ -232,6 +384,11 @@ class FieldLabWebServer:
             def do_POST(self) -> None:
                 parsed = urllib.parse.urlparse(self.path)
                 route = parsed.path
+                query = urllib.parse.parse_qs(parsed.query)
+                if not self._authorize(query):
+                    return
+                if not self._check_post_headers():
+                    return
                 body = self._read_json_body()
 
                 if route == "/api/mode":
@@ -386,6 +543,8 @@ class FieldLabWebServer:
                     folder = str(body.get("folder", "")).strip()
                     recursive = bool(body.get("recursive", False))
                     res = server_ref.pipeline.scan_local_folder(folder, recursive=recursive)
+                    if res.get("ok"):
+                        server_ref.allow_root(Path(folder))
                     self._send_json(res, HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST)
                     return
 
@@ -405,6 +564,8 @@ class FieldLabWebServer:
                     except ValueError:
                         self._send_json({"ok": False, "message": f"无效模式: {mode_str}"}, HTTPStatus.BAD_REQUEST)
                         return
+                    if folder:
+                        server_ref.allow_root(Path(folder))
                     ok, msg, extra = server_ref.pipeline.start_local_folder_import(
                         folder_path=folder,
                         mode=mode,
@@ -444,10 +605,14 @@ class FieldLabWebServer:
 
                 self.send_error(HTTPStatus.NOT_FOUND, "Not found")
 
-        self._httpd = ThreadingHTTPServer((self.cfg.web.host, int(self.cfg.web.port)), Handler)
+        self._httpd = ThreadingHTTPServer((self.cfg.web.bind_host, int(self.cfg.web.port)), Handler)
         self._thread = threading.Thread(target=self._httpd.serve_forever, name="WebServer", daemon=True)
         self._thread.start()
         logger.info("Web UI listening at http://localhost:%d", self.cfg.web.port)
+        if self.access_token:
+            logger.info("LAN access enabled (token required). Phone URL: %s", self.lan_url)
+        else:
+            logger.info("LAN access disabled: only this computer can open the console (use --lan to enable)")
 
     def stop(self) -> None:
         if self._httpd is not None:

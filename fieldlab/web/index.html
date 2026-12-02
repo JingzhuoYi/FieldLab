@@ -2161,6 +2161,8 @@
         copyBtn: "📋 复制",
         refreshIpBtn: "🔄 重新获取 IP",
         lanActiveIp: "已获取本机局域网 IP：{ip}",
+        lanDisabledUrl: "手机访问未开启（仅本机可用）",
+        lanDisabledTip: "如需手机访问：关闭后用 python run.py --lan 启动，或在 config.yaml 设置 web.allow_lan: true。网址会自带访问口令。",
         lanCopied: "✅ 已复制手机访问网址！",
         lanSelected: "已选中网址，按 Cmd+C 复制",
 
@@ -2418,6 +2420,8 @@
         copyBtn: "📋 Copy",
         refreshIpBtn: "🔄 Refresh IP",
         lanActiveIp: "Active LAN IP: {ip}",
+        lanDisabledUrl: "Phone access is off (this computer only)",
+        lanDisabledTip: "To use a phone: restart with python run.py --lan, or set web.allow_lan: true in config.yaml. The URL includes an access token.",
         lanCopied: "✅ Copied mobile URL!",
         lanSelected: "Selected URL — press Cmd+C",
 
@@ -3946,6 +3950,11 @@
         const res = await fetch("/api/network");
         if (res.ok) {
           const data = await res.json();
+          if (data.lan_enabled === false) {
+            input.value = t("lanDisabledUrl");
+            tip.textContent = t("lanDisabledTip");
+            return;
+          }
           if (data.url) {
             lastLanIp = data.ip;
             input.value = data.url;

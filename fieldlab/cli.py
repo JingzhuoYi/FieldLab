@@ -33,6 +33,8 @@ def cmd_run(args: argparse.Namespace) -> int:
         cfg.pipeline.default_mode = args.mode
     if args.port:
         cfg.web.port = args.port
+    if getattr(args, "lan", False):
+        cfg.web.allow_lan = True
     if args.timeout is not None:
         cfg.pipeline.idle_timeout_sec = args.timeout
     if args.no_align:
@@ -91,6 +93,11 @@ def cmd_run(args: argparse.Namespace) -> int:
     print("=" * 64)
     print(f"  FieldLab 运行中! (模式: {cfg.pipeline.default_mode}, 输入源: {args.source})")
     print(f"  Web 控制台 : http://localhost:{cfg.web.port}")
+    if web.lan_url:
+        print(f"  手机访问   : {web.lan_url}")
+        print("               （同一 Wi-Fi 下打开，网址自带访问口令，请勿分享给他人）")
+    else:
+        print("  手机访问   : 未开启（仅本机可用；需要时用 `python run.py --lan` 启动）")
     print(f"  入队目录   : {cfg.incoming_path}")
     print(f"  成片目录   : {cfg.output_path}")
     print("  按 Ctrl+C 安全退出。")
@@ -194,6 +201,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--config", default=None, help="YAML 配置文件路径 (默认 ./config.yaml)")
     parser.add_argument("-v", "--verbose", action="store_true", help="输出调试日志")
+    lan_help = "允许同一 Wi-Fi 下的手机访问（启动时生成随机访问口令，网址中自带）"
+    parser.add_argument("--lan", action="store_true", help=lan_help)
 
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -208,6 +217,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("--port", type=int, default=None, help="Web 控制台端口 (默认 8765)")
     p_run.add_argument("--timeout", type=float, default=None, help="空闲自动成片秒数 (0 为仅手动)")
     p_run.add_argument("--no-align", action="store_true", help="关闭自动微抖对齐")
+    p_run.add_argument("--lan", action="store_true", default=argparse.SUPPRESS, help=lan_help)
     p_run.set_defaults(func=cmd_run)
 
     p_proc = sub.add_parser("process", help="离线批量合成已有 RAW/JPG 照片")

@@ -812,5 +812,5 @@ class StreamingPipeline:
             self._process_single_frame(p)
         res = self._finalize_session()
         if res is None:
-            raise RuntimeError("No frames were processed.")
+            raise RuntimeError(self._last_error or "No frames were processed.")
         return res

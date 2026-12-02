@@ -4,6 +4,8 @@ import json
 import tempfile
 import time
 import unittest
+import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -21,7 +23,7 @@ from fieldlab.camera.camera_control import (
     pick_closest_shutter,
 )
 from fieldlab.core.config import AppConfig
-from fieldlab.core.io_image import fit_aspect_cover
+from fieldlab.core.io_image import fit_aspect_cover, save_jpeg_robust
 from fieldlab.core.models import StackMode
 from fieldlab.core.pipeline import StreamingPipeline
 from fieldlab.camera.simulator import CameraSimulator, generate_synthetic_frames
@@ -349,8 +351,8 @@ Choice: 2 1/60
                 net_resp = json.loads(urllib.request.urlopen(f"{base}/api/network", timeout=5).read().decode("utf-8"))
                 self.assertTrue(net_resp["ok"])
                 self.assertEqual(net_resp["port"], 18765)
-                self.assertIn("18765", net_resp["url"])
-                self.assertTrue(net_resp["url"].startswith("http://"))
+                self.assertFalse(net_resp["lan_enabled"])  # LAN access is opt-in
+                self.assertIsNone(net_resp["url"])
 
                 # 2. Trigger HDR simulation via HTTP API
                 req = urllib.request.Request(
@@ -378,7 +380,9 @@ Choice: 2 1/60
                 self.assertGreater(len(preview_bytes), 5000)
 
                 # 5. Finalize via API and verify both downloads
-                fin_req = urllib.request.Request(f"{base}/api/finalize", data=b"{}", method="POST")
+                fin_req = urllib.request.Request(
+                    f"{base}/api/finalize", data=b"{}", headers={"Content-Type": "application/json"}, method="POST"
+                )
                 urllib.request.urlopen(fin_req, timeout=5).read()
                 self.assertTrue(pipeline.wait_until_idle(timeout_sec=15.0))
 
@@ -527,6 +531,122 @@ Choice: 2 1/60
             self.assertEqual(final.ndim, 3)
             self.assertGreater(final.shape[1], 600)
             proc.cleanup()
+
+
+def _http(url: str, data: bytes | None = None, headers: dict | None = None, method: str = "GET"):
+    """Return (status, body) without raising on HTTP error codes."""
+    req = urllib.request.Request(url, data=data, headers=headers or {}, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            return resp.status, resp.read()
+    except urllib.error.HTTPError as err:
+        return err.code, err.read()
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+class TestWebSecurity(unittest.TestCase):
+    def _start(self, root: Path, port: int, allow_lan: bool):
+        cfg = _make_temp_config(root, port=port)
+        cfg.web.allow_lan = allow_lan
+        cfg.web.access_token = "test-token-123" if allow_lan else ""
+        pipeline = StreamingPipeline(cfg)
+        web = FieldLabWebServer(cfg, pipeline, [], CameraSimulator(cfg.incoming_path))
+        web.start()
+        return cfg, pipeline, web
+
+    def test_local_only_by_default_and_post_guards(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cfg, pipeline, web = self._start(root, 18766, allow_lan=False)
+            try:
+                self.assertEqual(cfg.web.bind_host, "127.0.0.1")
+                self.assertIsNone(web.access_token)
+                base = "http://127.0.0.1:18766"
+                self.assertEqual(_http(f"{base}/api/status")[0], 200)
+
+                # DNS-rebinding style request (foreign Host header) is refused
+                self.assertEqual(_http(f"{base}/api/status", headers={"Host": "evil.example:18766"})[0], 403)
+
+                # CSRF: text/plain or form posts are rejected, JSON is accepted
+                self.assertEqual(_http(f"{base}/api/discard", b"{}", {"Content-Type": "text/plain"}, "POST")[0], 415)
+                self.assertEqual(
+                    _http(f"{base}/api/discard", b"{}", {"Content-Type": "application/json",
+                                                       "Origin": "http://evil.example"}, "POST")[0],
+                    403,
+                )
+                self.assertEqual(
+                    _http(f"{base}/api/discard", b"{}", {"Content-Type": "application/json",
+                                                       "Origin": "http://127.0.0.1:18766"}, "POST")[0],
+                    200,
+                )
+
+                # Thumbnails only for scanned folders
+                secret_dir = root / "private"
+                secret_dir.mkdir()
+                img = secret_dir / "a.jpg"
+                Image.fromarray(np.full((40, 60, 3), 128, np.uint8)).save(img)
+                q = urllib.parse.quote(str(img))
+                self.assertEqual(_http(f"{base}/api/import/thumb?path={q}")[0], 403)
+                self.assertEqual(_http(f"{base}/api/import/info?path={q}")[0], 403)
+                status, _ = _http(f"{base}/api/import/scan", json.dumps({"folder": str(secret_dir)}).encode(),
+                                  {"Content-Type": "application/json"}, "POST")
+                self.assertEqual(status, 200)
+                self.assertEqual(_http(f"{base}/api/import/thumb?path={q}")[0], 200)
+                self.assertEqual(_http(f"{base}/api/import/info?path={q}")[0], 200)
+            finally:
+                web.stop()
+
+    def test_lan_mode_requires_token(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg, pipeline, web = self._start(Path(tmp), 18767, allow_lan=True)
+            try:
+                self.assertEqual(cfg.web.bind_host, "0.0.0.0")
+                self.assertIn("?token=test-token-123", web.lan_url)
+                # Simulate a phone: non-loopback Host header
+                base = "http://127.0.0.1:18767"
+                phone = {"Host": "192.168.1.20:18767"}
+                self.assertEqual(_http(f"{base}/api/status", headers=phone)[0], 403)
+                self.assertEqual(_http(f"{base}/api/status?token=wrong", headers=phone)[0], 403)
+                self.assertEqual(_http(f"{base}/api/status", headers={**phone, "X-FieldLab-Token": "test-token-123"})[0], 200)
+                self.assertEqual(_http(f"{base}/api/status", headers={**phone, "Cookie": "fl_token=test-token-123"})[0], 200)
+
+                # Opening the tokenised URL sets a cookie and redirects to "/"
+                opener = urllib.request.build_opener(_NoRedirect)
+                req = urllib.request.Request(f"{base}/?token=test-token-123", headers=phone)
+                with self.assertRaises(urllib.error.HTTPError) as ctx:
+                    opener.open(req, timeout=5)
+                self.assertEqual(ctx.exception.code, 302)
+                self.assertIn("fl_token=test-token-123", ctx.exception.headers.get("Set-Cookie", ""))
+                self.assertIn("HttpOnly", ctx.exception.headers.get("Set-Cookie", ""))
+            finally:
+                web.stop()
+
+
+class TestJpegExport(unittest.TestCase):
+    def test_progressive_failure_falls_back_to_baseline(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "x.jpg"
+            img = Image.fromarray(np.zeros((20, 30, 3), np.uint8))
+            real_save = Image.Image.save
+            calls = []
+
+            def flaky_save(self_img, fp, format=None, **params):
+                calls.append(params)
+                if params.get("progressive"):
+                    raise OSError("broken data stream when writing image file")
+                return real_save(self_img, fp, format=format, **params)
+
+            from unittest import mock
+            with mock.patch.object(Image.Image, "save", flaky_save):
+                save_jpeg_robust(img, out, quality=90)
+            self.assertEqual(len(calls), 2)
+            self.assertTrue(out.exists())
+            with Image.open(out) as reopened:
+                self.assertEqual(reopened.size, (30, 20))
 
 
 if __name__ == "__main__":

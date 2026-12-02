@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import os
 from pathlib import Path
 from typing import Optional, Tuple
@@ -11,6 +12,8 @@ import tifffile
 from PIL import Image, ImageOps
 
 from .config import OutputConfig
+
+logger = logging.getLogger(__name__)
 
 RAW_EXTENSIONS = {".arw", ".dng", ".cr2", ".cr3", ".nef", ".raf", ".orf", ".rw2", ".pef"}
 TIFF_EXTENSIONS = {".tif", ".tiff"}
@@ -239,17 +242,28 @@ def save_dual_outputs(
         jpeg_path = jpeg_dir / f"{stem}.jpg"
         tmp_jpg = jpeg_dir / f".{stem}.jpg.tmp"
         rgb8 = finish_for_jpeg(clamped, cfg)
-        Image.fromarray(rgb8).save(
-            str(tmp_jpg),
-            format="JPEG",
-            quality=int(cfg.jpeg_quality),
-            subsampling=0,
-            optimize=True,
-            progressive=True,
-        )
+        save_jpeg_robust(Image.fromarray(rgb8), tmp_jpg, quality=int(cfg.jpeg_quality))
         os.replace(tmp_jpg, jpeg_path)
 
     return tiff_path, jpeg_path
+
+
+def save_jpeg_robust(img: "Image.Image", path: Path, quality: int) -> None:
+    """Save a high-quality JPEG, preferring progressive + optimized encoding.
+
+    Pillow's progressive/optimized encoder can fail on very large, very noisy images
+    ("Suspension not allowed here" / "broken data stream"). In that case fall back to
+    a baseline JPEG at the same quality so the export never silently goes missing.
+    """
+    try:
+        img.save(str(path), format="JPEG", quality=quality, subsampling=0, optimize=True, progressive=True)
+    except (OSError, ValueError) as exc:
+        logger.warning("Progressive JPEG save failed (%s); retrying as baseline JPEG", exc)
+        try:
+            Path(path).unlink()
+        except OSError:
+            pass
+        img.save(str(path), format="JPEG", quality=quality, subsampling=0)
 
 
 def save_preview_jpeg(

@@ -7,7 +7,7 @@ paths:
   work_dir: "./data/work"
 
 pipeline:
-  # Default synthesis mode: mean | max | median | hdr
+  # Default synthesis mode: mean | max | median | hdr | double | panorama
   default_mode: "mean"
   # Enable automatic frame alignment (recommended for slight tripod vibration / HDR)
   align_frames: true
@@ -42,5 +42,11 @@ camera:
   watch_poll_interval: 0.4
 
 web:
-  host: "0.0.0.0"
+  # 默认仅本机可访问。Default: only this computer can open the console.
+  host: "127.0.0.1"
   port: 8765
+  # 允许同一 Wi-Fi 下的手机访问（也可用 `python run.py --lan` 临时开启）。
+  # 开启后每次启动生成随机访问口令，手机网址中自带，没有口令的请求会被拒绝。
+  allow_lan: false
+  # 可选：固定口令（留空 = 每次启动随机生成）
+  access_token: ""

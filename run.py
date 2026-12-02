@@ -10,7 +10,8 @@ import sys
 from fieldlab.cli import main
 
 if __name__ == "__main__":
-    if len(sys.argv) == 1:
+    if not any(a in ("run", "process", "simulate") for a in sys.argv[1:]):
+        # `python run.py` or `python run.py --lan` → start the web console
         default_source = "gphoto2" if shutil.which("gphoto2") else "watch"
         sys.argv.extend(["run", "--source", default_source])
     raise SystemExit(main())
