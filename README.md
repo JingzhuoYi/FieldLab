@@ -36,7 +36,19 @@
 
 ## 快速开始
 
-### 环境准备
+### 方式一：双击一键启动（最推荐，无需敲命令）
+
+下载或克隆仓库后，直接**双击**对应系统的启动文件即可：
+- **macOS**：双击 `Start_FieldLab.command`（首次若提示“来自身份不明的开发者”，右键 → 打开 确认一次即可）
+- **Windows**：双击 `Start_FieldLab.bat`
+
+一键启动器会自动完成：
+1. 若服务已在后台运行，直接为你重新打开浏览器页面；
+2. 首次自动创建 `.venv` 并检测安装缺失的 Python 依赖包；
+3. macOS 上如缺少 `gphoto2` 且已装 Homebrew，自动执行 `brew install gphoto2`（否则自动以本地/导入模式启动）；
+4. 服务就绪后自动在默认浏览器打开 **http://localhost:8765**。
+
+### 方式二：命令行手动安装与启动
 ```bash
 # macOS / Linux
 python3 -m venv .venv
