@@ -1259,19 +1259,19 @@
     <ul class="module-nav" role="tablist">
       <li>
         <button id="tabBtnManual" class="active" onclick="switchTab('manual')">
-          <span data-i18n="tabManualTitle">FieldLab · 手动版</span>
+          <span data-i18n="tabManualTitle">手动拍摄</span>
           <small data-i18n="tabManualSub">机身手动按快门，后台接收合成</small>
         </button>
       </li>
       <li>
         <button id="tabBtnAuto" onclick="switchTab('auto')">
-          <span data-i18n="tabAutoTitle">AutoPilot · 自动版</span>
+          <span data-i18n="tabAutoTitle">自动拍摄</span>
           <small data-i18n="tabAutoSub">网页改相机参数 · 自动测光 · 一键拍</small>
         </button>
       </li>
       <li>
         <button id="tabBtnImport" onclick="switchTab('import')">
-          <span data-i18n="tabImportTitle">BatchLab · 导入版</span>
+          <span data-i18n="tabImportTitle">批量导入</span>
           <small data-i18n="tabImportSub">本地目录 · 按模式合成</small>
         </button>
       </li>
@@ -1437,7 +1437,7 @@
     <!-- ==================== TAB 2: AUTOPILOT ==================== -->
     <section id="panelAuto" class="tab-panel">
       <div class="warn-strip" data-i18n-html="autoWarnStrip">
-        🤖 <strong>自动控参提示：</strong>远程修改快门/光圈或执行自动包围 HDR 时，请将相机顶部拨盘转至 <strong>M 档</strong>（或 A 档）。操作自动版时程序会自动协调 USB 控制权，结束后自动恢复手动监听。
+        🤖 <strong>自动控参提示：</strong>远程修改快门/光圈或执行自动包围 HDR 时，请将相机顶部拨盘转至 <strong>M 档</strong>（或 A 档）。使用「自动拍摄」时程序会自动协调 USB 控制权，结束后自动恢复手动监听。
       </div>
 
       <div class="grid">
@@ -1807,7 +1807,7 @@
     </div>
 
     <div class="help-card">
-      <h4 id="setLangTitle" data-i18n="setLang">🌐 界面语言 / Language</h4>
+      <h4 id="setLangTitle" data-i18n="setLang">🌐 界面语言</h4>
       <div class="lang-switch">
         <button id="langBtnZh" class="set-theme-btn active" onclick="setLanguage('zh')">🇨🇳 简体中文</button>
         <button id="langBtnEn" class="set-theme-btn" onclick="setLanguage('en')">🇺🇸 English</button>
@@ -1936,11 +1936,11 @@
         disconnected: "与本地服务断开",
         autopilotActive: "AutoPilot 控制中: {task}",
 
-        tabManualTitle: "FieldLab · 手动版",
+        tabManualTitle: "手动拍摄",
         tabManualSub: "机身手动按快门，后台接收合成",
-        tabAutoTitle: "AutoPilot · 自动版",
+        tabAutoTitle: "自动拍摄",
         tabAutoSub: "网页改相机参数 · 自动测光 · 一键拍",
-        tabImportTitle: "BatchLab · 导入版",
+        tabImportTitle: "批量导入",
         tabImportSub: "本地目录 · 按模式合成",
 
         manualWarnStrip: "⏱ <strong>间隔拍摄提醒：</strong>连拍或间隔拍摄时，建议单张快门间隔<strong>大于照片传输时间（至少 &gt; 1 秒，推荐 1.5–2 秒）</strong>，避免相机缓存堆积或在极端传输间隙漏帧。",
@@ -2078,7 +2078,7 @@
         thumbZoomTitle: "放大预览",
         thumbInfoTitle: "照片信息",
 
-        autoWarnStrip: "🤖 <strong>自动控参提示：</strong>远程修改快门/光圈或执行自动包围 HDR 时，请将相机顶部拨盘转至 <strong>M 档</strong>（或 A 档）。操作自动版时程序会自动协调 USB 控制权，结束后自动恢复手动监听。",
+        autoWarnStrip: "🤖 <strong>自动控参提示：</strong>远程修改快门/光圈或执行自动包围 HDR 时，请将相机顶部拨盘转至 <strong>M 档</strong>（或 A 档）。使用「自动拍摄」时程序会自动协调 USB 控制权，结束后自动恢复手动监听。",
         liveviewPanelTitle: "实时取景 & 自动测光诊断",
         liveviewEmptyHtml: "点击下方「立即自动测光检验」<br /><span style=\"font-size:12px;opacity:0.75;\">直接抓取相机取景器画面（零快门损耗）并分析直方图与 HDR 档位</span>",
         histTitle: "亮度直方图（左=暗部死黑，右=高光过曝）",
@@ -2153,7 +2153,7 @@
         helpTitle: "❓ 当前板块使用指南",
         settingsTitle: "⚙ 偏好设置",
         closeBtn: "关闭 ✕",
-        setLang: "🌐 界面语言 / Language",
+        setLang: "🌐 界面语言",
         setTheme: "🎨 主题换肤",
         skinCrimsonNoir: "暗夜绯红",
         skinNeonMagenta: "霓虹玫影",
@@ -2200,11 +2200,11 @@
         disconnected: "Disconnected from local server",
         autopilotActive: "AutoPilot Running: {task}",
 
-        tabManualTitle: "FieldLab · Manual",
+        tabManualTitle: "Manual Shooting",
         tabManualSub: "Press camera shutter, auto-ingest & stack",
-        tabAutoTitle: "AutoPilot · Auto",
+        tabAutoTitle: "Auto Shooting",
         tabAutoSub: "Remote settings · Auto-meter · One-click",
-        tabImportTitle: "BatchLab · Import",
+        tabImportTitle: "Batch Import",
         tabImportSub: "Local folder · Stack by mode",
 
         manualWarnStrip: "⏱ <strong>Interval Reminder:</strong> When shooting bursts or intervals, keep the shutter interval <strong>longer than transfer time (at least &gt; 1s, recommended 1.5–2s)</strong> to avoid camera buffer buildup or dropped frames.",
@@ -2417,7 +2417,7 @@
         helpTitle: "❓ Contextual Help Guide",
         settingsTitle: "⚙ Settings",
         closeBtn: "Close ✕",
-        setLang: "🌐 Language / 界面语言",
+        setLang: "🌐 Language",
         setTheme: "🎨 Theme Skins",
         skinCrimsonNoir: "Crimson Noir",
         skinNeonMagenta: "Neon Magenta",
@@ -4112,7 +4112,7 @@
                   <br>• 经典日落/室内灯光：<strong>3 张，±2.0 EV</strong>
                   <br>• 极端正对太阳：<strong>5 张，±1.5 ~ ±2.0 EV</strong>
                 </li>
-                <li><strong>防过曝秘诀：</strong>打开相机斑马纹（下限 107+），确保最暗那张云彩无斜条纹即可；或切到右侧「自动版」点自动测光！</li>
+                <li><strong>防过曝秘诀：</strong>打开相机斑马纹（下限 107+），确保最暗那张云彩无斜条纹即可；或切到「自动拍摄」板块点自动测光！</li>
                 <li><strong>手持技巧：</strong>用机身连续包围（BRK C）一口气连拍，程序会自动透视对齐。</li>
               </ul>
             </div>`
@@ -4129,7 +4129,7 @@
                   <br>• Classic sunset / interior: <strong>3 frames, ±2.0 EV</strong>
                   <br>• Directly into the sun: <strong>5 frames, ±1.5 to ±2.0 EV</strong>
                 </li>
-                <li><strong>Highlight Protection:</strong> Enable Zebra (Lower Limit 107+) so clouds have no stripes on the darkest frame, or use AutoPilot's auto-meter!</li>
+                <li><strong>Highlight Protection:</strong> Enable Zebra (Lower Limit 107+) so clouds have no stripes on the darkest frame, or use auto-metering in the Auto Shooting tab!</li>
                 <li><strong>Handheld Tip:</strong> Shoot Continuous Bracketing (BRK C) in one burst — perspective alignment handles minor hand shake automatically.</li>
               </ul>
             </div>`
@@ -4494,7 +4494,7 @@
         if (activeTab === "import") {
           const mInfo = (MANUAL_MODE_HELP[currentImportMode] || MANUAL_MODE_HELP.mean).en;
           return `
-            <div class="help-ctx-badge">Active Section: BatchLab Import · ${mInfo.name}</div>
+            <div class="help-ctx-badge">Active Section: Batch Import · ${mInfo.name}</div>
             <div class="help-card">
               <h4>📂 3-Step Thumbnail Batch Synthesis</h4>
               <ol>
@@ -4530,9 +4530,9 @@
           const sceneBullets = (AUTO_SCENE_HELP[selectedSceneId] && AUTO_SCENE_HELP[selectedSceneId].en)
             || ["<strong>Customizable:</strong> Adjust Frames / EV Step / Interval below anytime to match your lighting."];
           return `
-            <div class="help-ctx-badge">Active Section: AutoPilot · ${escapeHtml(meta.shortTitle)}</div>
+            <div class="help-ctx-badge">Active Section: Auto Shooting · ${escapeHtml(meta.shortTitle)}</div>
             <div class="help-card">
-              <h4>🤖 4-Step Quick Start (AutoPilot)</h4>
+              <h4>🤖 4-Step Quick Start (Auto Shooting)</h4>
               <ol>
                 <li><strong>Mode Dial:</strong> Turn the top dial to <strong>M</strong> (or A), then select your camera body and lens on the right.</li>
                 <li><strong>Remote Settings:</strong> Click <strong>Read Camera</strong> to sync ISO / Aperture / Shutter, drag sliders, then click <strong>Apply to Camera</strong>.</li>
@@ -4561,7 +4561,7 @@
       if (activeTab === "import") {
         const mInfo = (MANUAL_MODE_HELP[currentImportMode] || MANUAL_MODE_HELP.mean).zh;
         return `
-          <div class="help-ctx-badge">当前板块：BatchLab 导入版 · ${mInfo.name}</div>
+          <div class="help-ctx-badge">当前板块：批量导入 · ${mInfo.name}</div>
           <div class="help-card">
             <h4>📂 3 步缩略图精选合成</h4>
             <ol>
@@ -4575,7 +4575,7 @@
       } else if (activeTab === "manual") {
         const mInfo = (MANUAL_MODE_HELP[currentActiveMode] || MANUAL_MODE_HELP.mean).zh;
         return `
-          <div class="help-ctx-badge">当前板块：FieldLab 手动版 · ${mInfo.name}</div>
+          <div class="help-ctx-badge">当前板块：手动拍摄 · ${mInfo.name}</div>
           <div class="help-card">
             <h4>📋 新手 3 步快速上手（手动快门版）</h4>
             <ol>
@@ -4599,7 +4599,7 @@
         const sceneBullets = (AUTO_SCENE_HELP[selectedSceneId] && AUTO_SCENE_HELP[selectedSceneId].zh)
           || ["<strong>可随时微调：</strong>点击下方“张数 / EV步进 / 间隔”输入框即可按现场光线自定义。"];
         return `
-          <div class="help-ctx-badge">当前板块：AutoPilot 自动版 · ${escapeHtml(meta.shortTitle)}</div>
+          <div class="help-ctx-badge">当前板块：自动拍摄 · ${escapeHtml(meta.shortTitle)}</div>
           <div class="help-card">
             <h4>🤖 新手 4 步上手（自动控参版）</h4>
             <ol>
