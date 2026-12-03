@@ -50,16 +50,8 @@ class WebConfig:
     host: str = "127.0.0.1"
     port: int = 8765
     # Set to true (or pass `--lan`) to let a phone on the same Wi-Fi connect.
-    # The server then listens on all interfaces and requires an access token.
+    # An access token is created once, saved to .fieldlab_lan_token, and must be in the phone URL.
     allow_lan: bool = False
-    # Optional fixed token for LAN access; empty = random token generated at each start.
-    access_token: str = ""
-
-    @property
-    def bind_host(self) -> str:
-        if self.allow_lan and self.host in ("127.0.0.1", "localhost", "::1"):
-            return "0.0.0.0"
-        return self.host
 
 
 @dataclass

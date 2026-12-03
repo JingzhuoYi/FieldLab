@@ -4,6 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
   <meta name="theme-color" content="#0A090C" />
+  <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
+  <link rel="icon" type="image/png" href="/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="FieldLab" />
   <title>FieldLab · 荒野暗房</title>
   <style>
     :root {
@@ -1873,6 +1880,10 @@
         <span id="lanCopyTip" style="font-size:11px;color:#22c55e;"></span>
         <button class="drawer-close" onclick="detectLanIp()" data-i18n="refreshIpBtn">🔄 重新获取 IP</button>
       </div>
+      <div id="lanPairActions" style="display:none;gap:6px;margin-top:8px;flex-wrap:wrap;">
+        <button class="drawer-close" onclick="window.open('/pair', '_blank')" data-i18n="showQrBtn">🔳 显示扫码二维码</button>
+        <button class="drawer-close" onclick="resetLanToken()" data-i18n="resetTokenBtn">♻️ 重置口令</button>
+      </div>
     </div>
   </aside>
 
@@ -2161,8 +2172,13 @@
         copyBtn: "📋 复制",
         refreshIpBtn: "🔄 重新获取 IP",
         lanActiveIp: "已获取本机局域网 IP：{ip}",
-        lanDisabledUrl: "手机访问未开启（仅本机可用）",
-        lanDisabledTip: "如需手机访问：关闭后用 python run.py --lan 启动，或在 config.yaml 设置 web.allow_lan: true。网址会自带访问口令。",
+        lanDisabled: "手机访问未开启（为安全起见默认只允许本机）",
+        showQrBtn: "🔳 显示扫码二维码",
+        resetTokenBtn: "♻️ 重置口令",
+        resetTokenConfirm: "重置后，所有已连接的手机（除了当前这台设备）都要重新扫码。确定重置吗？",
+        resetTokenDone: "✅ 口令已重置，其他手机需重新扫码",
+        lanDisabledTip: "⚠️ 需要手机访问：关掉当前窗口，双击「Start_FieldLab_户外手机版.command」启动即可。",
+        lanTokenTip: "🔒 网址含访问口令（长期有效），请勿外传。IP：{ip}",
         lanCopied: "✅ 已复制手机访问网址！",
         lanSelected: "已选中网址，按 Cmd+C 复制",
 
@@ -2420,8 +2436,13 @@
         copyBtn: "📋 Copy",
         refreshIpBtn: "🔄 Refresh IP",
         lanActiveIp: "Active LAN IP: {ip}",
-        lanDisabledUrl: "Phone access is off (this computer only)",
-        lanDisabledTip: "To use a phone: restart with python run.py --lan, or set web.allow_lan: true in config.yaml. The URL includes an access token.",
+        lanDisabled: "Phone access is off (local-only by default for safety)",
+        showQrBtn: "🔳 Show pairing QR code",
+        resetTokenBtn: "♻️ Reset access code",
+        resetTokenConfirm: "After reset, every paired phone (except this device) must scan the QR code again. Reset now?",
+        resetTokenDone: "✅ Access code reset; other phones must re-scan",
+        lanDisabledTip: "⚠️ To use a phone: close this window and double-click \"Start_FieldLab_户外手机版.command\".",
+        lanTokenTip: "🔒 URL includes the access code (long-lived); keep it private. IP: {ip}",
         lanCopied: "✅ Copied mobile URL!",
         lanSelected: "Selected URL — press Cmd+C",
 
@@ -3950,20 +3971,38 @@
         const res = await fetch("/api/network");
         if (res.ok) {
           const data = await res.json();
+          document.getElementById("lanPairActions").style.display = data.lan_enabled ? "flex" : "none";
           if (data.lan_enabled === false) {
-            input.value = t("lanDisabledUrl");
+            lastLanIp = "";
+            input.value = t("lanDisabled");
+            tip.style.color = "var(--muted)";
             tip.textContent = t("lanDisabledTip");
             return;
           }
           if (data.url) {
             lastLanIp = data.ip;
             input.value = data.url;
-            tip.textContent = t("lanActiveIp", { ip: data.ip });
+            tip.textContent = t("lanTokenTip", { ip: data.ip });
             return;
           }
         }
       } catch {}
       input.value = `${location.protocol}//${location.host}`;
+    }
+
+    async function resetLanToken() {
+      if (!confirm(t("resetTokenConfirm"))) return;
+      const tip = document.getElementById("lanCopyTip");
+      try {
+        const data = await apiPost("/api/lan/reset_token", {});
+        if (data.ok) {
+          await detectLanIp();
+          tip.textContent = t("resetTokenDone");
+          if (location.search.includes("token=")) history.replaceState(null, "", "/");
+        } else {
+          tip.textContent = data.error || "Reset failed";
+        }
+      } catch (e) { tip.textContent = String(e); }
     }
 
     async function copyLanUrl() {
@@ -4016,9 +4055,9 @@
       updateExportPathPreview();
       renderContextualHelp();
       if (lastLanIp) {
-        document.getElementById("lanCopyTip").textContent = t("lanActiveIp", { ip: lastLanIp });
-      } else if (document.getElementById("lanUrlInput").value.includes("IP")) {
-        document.getElementById("lanUrlInput").value = t("lanLoading");
+        document.getElementById("lanCopyTip").textContent = t("lanTokenTip", { ip: lastLanIp });
+      } else {
+        detectLanIp();
       }
       lastGalleryKey = "";
       if (lastStatusSnapshot) {

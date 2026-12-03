@@ -45,8 +45,7 @@ web:
   # 默认仅本机可访问。Default: only this computer can open the console.
   host: "127.0.0.1"
   port: 8765
-  # 允许同一 Wi-Fi 下的手机访问（也可用 `python run.py --lan` 临时开启）。
-  # 开启后每次启动生成随机访问口令，手机网址中自带，没有口令的请求会被拒绝。
+  # 允许同一 Wi-Fi / 手机热点下的手机访问（双击「户外手机版」启动器或 `python run.py --lan` 会自动开启）。
+  # 开启后会生成一个访问口令并保存在 .fieldlab_lan_token（长期有效，手机扫码一次即可），
+  # 没有口令的请求一律拒绝。网页「设置」里可一键重置口令。
   allow_lan: false
-  # 可选：固定口令（留空 = 每次启动随机生成）
-  access_token: ""

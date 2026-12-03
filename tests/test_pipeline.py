@@ -352,7 +352,7 @@ Choice: 2 1/60
                 self.assertTrue(net_resp["ok"])
                 self.assertEqual(net_resp["port"], 18765)
                 self.assertFalse(net_resp["lan_enabled"])  # LAN access is opt-in
-                self.assertIsNone(net_resp["url"])
+                self.assertEqual(net_resp["url"], "http://127.0.0.1:18765")
 
                 # 2. Trigger HDR simulation via HTTP API
                 req = urllib.request.Request(
@@ -533,97 +533,187 @@ Choice: 2 1/60
             proc.cleanup()
 
 
-def _http(url: str, data: bytes | None = None, headers: dict | None = None, method: str = "GET"):
-    """Return (status, body) without raising on HTTP error codes."""
-    req = urllib.request.Request(url, data=data, headers=headers or {}, method=method)
-    try:
-        with urllib.request.urlopen(req, timeout=5) as resp:
-            return resp.status, resp.read()
-    except urllib.error.HTTPError as err:
-        return err.code, err.read()
+class TestWebSecurityAndExport(unittest.TestCase):
+    @staticmethod
+    def _call(url, data=None, headers=None, method="GET"):
+        import urllib.error
+        req = urllib.request.Request(url, data=data, headers=headers or {}, method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=5) as r:
+                return r.status, r.read(), dict(r.headers)
+        except urllib.error.HTTPError as e:
+            return e.code, e.read(), dict(e.headers)
 
-
-class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *args, **kwargs):
-        return None
-
-
-class TestWebSecurity(unittest.TestCase):
     def _start(self, root: Path, port: int, allow_lan: bool):
         cfg = _make_temp_config(root, port=port)
         cfg.web.allow_lan = allow_lan
-        cfg.web.access_token = "test-token-123" if allow_lan else ""
         pipeline = StreamingPipeline(cfg)
         web = FieldLabWebServer(cfg, pipeline, [], CameraSimulator(cfg.incoming_path))
+        pipeline.start()
         web.start()
+        self.addCleanup(lambda: (web.stop(), pipeline.stop(finalize_active=False)))
         return cfg, pipeline, web
 
-    def test_local_only_by_default_and_post_guards(self) -> None:
+    def test_local_only_by_default_and_post_checks(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            cfg, pipeline, web = self._start(root, 18766, allow_lan=False)
-            try:
-                self.assertEqual(cfg.web.bind_host, "127.0.0.1")
-                self.assertIsNone(web.access_token)
-                base = "http://127.0.0.1:18766"
-                self.assertEqual(_http(f"{base}/api/status")[0], 200)
-
-                # DNS-rebinding style request (foreign Host header) is refused
-                self.assertEqual(_http(f"{base}/api/status", headers={"Host": "evil.example:18766"})[0], 403)
-
-                # CSRF: text/plain or form posts are rejected, JSON is accepted
-                self.assertEqual(_http(f"{base}/api/discard", b"{}", {"Content-Type": "text/plain"}, "POST")[0], 415)
-                self.assertEqual(
-                    _http(f"{base}/api/discard", b"{}", {"Content-Type": "application/json",
-                                                       "Origin": "http://evil.example"}, "POST")[0],
-                    403,
-                )
-                self.assertEqual(
-                    _http(f"{base}/api/discard", b"{}", {"Content-Type": "application/json",
-                                                       "Origin": "http://127.0.0.1:18766"}, "POST")[0],
-                    200,
-                )
-
-                # Thumbnails only for scanned folders
-                secret_dir = root / "private"
-                secret_dir.mkdir()
-                img = secret_dir / "a.jpg"
-                Image.fromarray(np.full((40, 60, 3), 128, np.uint8)).save(img)
-                q = urllib.parse.quote(str(img))
-                self.assertEqual(_http(f"{base}/api/import/thumb?path={q}")[0], 403)
-                self.assertEqual(_http(f"{base}/api/import/info?path={q}")[0], 403)
-                status, _ = _http(f"{base}/api/import/scan", json.dumps({"folder": str(secret_dir)}).encode(),
-                                  {"Content-Type": "application/json"}, "POST")
-                self.assertEqual(status, 200)
-                self.assertEqual(_http(f"{base}/api/import/thumb?path={q}")[0], 200)
-                self.assertEqual(_http(f"{base}/api/import/info?path={q}")[0], 200)
-            finally:
-                web.stop()
+            cfg, _, web = self._start(Path(tmp), 18771, allow_lan=False)
+            self.assertEqual(web.bind_host, "127.0.0.1")
+            self.assertIsNone(web.access_token)
+            base = "http://127.0.0.1:18771"
+            self.assertEqual(self._call(f"{base}/api/status")[0], 200)
+            # Foreign Host header (DNS rebinding) is refused
+            self.assertEqual(self._call(f"{base}/api/status", headers={"Host": "evil.example:18771"})[0], 403)
+            # Non-JSON POST is refused
+            self.assertEqual(self._call(f"{base}/api/finalize", data=b"{}", method="POST",
+                                        headers={"Content-Type": "text/plain"})[0], 415)
+            # Cross-site Origin is refused, same-origin is accepted
+            js = {"Content-Type": "application/json"}
+            self.assertEqual(self._call(f"{base}/api/mode", data=b'{"mode":"max"}', method="POST",
+                                        headers={**js, "Origin": "http://evil.example"})[0], 403)
+            self.assertEqual(self._call(f"{base}/api/mode", data=b'{"mode":"max"}', method="POST",
+                                        headers={**js, "Origin": base})[0], 200)
+            net = json.loads(self._call(f"{base}/api/network")[1])
+            self.assertFalse(net["lan_enabled"])
 
     def test_lan_mode_requires_token(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            cfg, pipeline, web = self._start(Path(tmp), 18767, allow_lan=True)
-            try:
-                self.assertEqual(cfg.web.bind_host, "0.0.0.0")
-                self.assertIn("?token=test-token-123", web.lan_url)
-                # Simulate a phone: non-loopback Host header
-                base = "http://127.0.0.1:18767"
-                phone = {"Host": "192.168.1.20:18767"}
-                self.assertEqual(_http(f"{base}/api/status", headers=phone)[0], 403)
-                self.assertEqual(_http(f"{base}/api/status?token=wrong", headers=phone)[0], 403)
-                self.assertEqual(_http(f"{base}/api/status", headers={**phone, "X-FieldLab-Token": "test-token-123"})[0], 200)
-                self.assertEqual(_http(f"{base}/api/status", headers={**phone, "Cookie": "fl_token=test-token-123"})[0], 200)
+            cfg, _, web = self._start(Path(tmp), 18772, allow_lan=True)
+            self.assertEqual(web.bind_host, "0.0.0.0")
+            tok = web.access_token
+            self.assertTrue(tok and len(tok) >= 20)
+            base = "http://127.0.0.1:18772"
+            # Local browser on the same Mac still works without a token
+            self.assertEqual(self._call(f"{base}/api/status")[0], 200)
+            # A request addressed by LAN name (as a phone would) needs the token
+            lan_host = {"Host": "192.168.1.50:18772"}
+            self.assertEqual(self._call(f"{base}/api/status", headers=lan_host)[0], 401)
+            self.assertEqual(self._call(f"{base}/api/status?token=wrong", headers=lan_host)[0], 401)
+            status, _, hdrs = self._call(f"{base}/?token={tok}", headers=lan_host)
+            self.assertEqual(status, 200)
+            self.assertIn("fl_token=", hdrs.get("Set-Cookie", ""))
+            self.assertEqual(self._call(f"{base}/api/status",
+                                        headers={**lan_host, "Cookie": f"fl_token={tok}"})[0], 200)
+            net = json.loads(self._call(f"{base}/api/network")[1])
+            self.assertTrue(net["lan_enabled"])
+            self.assertIn(f"token={tok}", net["url"])
 
-                # Opening the tokenised URL sets a cookie and redirects to "/"
-                opener = urllib.request.build_opener(_NoRedirect)
-                req = urllib.request.Request(f"{base}/?token=test-token-123", headers=phone)
-                with self.assertRaises(urllib.error.HTTPError) as ctx:
-                    opener.open(req, timeout=5)
-                self.assertEqual(ctx.exception.code, 302)
-                self.assertIn("fl_token=test-token-123", ctx.exception.headers.get("Set-Cookie", ""))
-                self.assertIn("HttpOnly", ctx.exception.headers.get("Set-Cookie", ""))
-            finally:
-                web.stop()
+    def test_token_persists_resets_and_pairing_assets(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cfg, pipeline, web = self._start(root, 18774, allow_lan=True)
+            tok1 = web.access_token
+            token_file = root / ".fieldlab_lan_token"
+            self.assertEqual(token_file.read_text().strip(), tok1)
+            self.assertEqual(token_file.stat().st_mode & 0o777, 0o600)
+            base = "http://127.0.0.1:18774"
+            lan = {"Host": "192.168.1.50:18774"}
+
+            # Pairing page + QR + icons + manifest
+            pair = self._call(f"{base}/pair")
+            self.assertEqual(pair[0], 200)
+            self.assertIn("扫", pair[1].decode("utf-8"))
+            qr = self._call(f"{base}/pair/qr.svg")
+            self.assertEqual(qr[0], 200)
+            self.assertTrue(qr[1].startswith(b"<svg"))
+            for name in ("icon-192.png", "icon-512.png", "apple-touch-icon.png"):
+                st, data, _ = self._call(f"{base}/icons/{name}")
+                self.assertEqual(st, 200)
+                self.assertTrue(data.startswith(b"\x89PNG"))
+            m_local = json.loads(self._call(f"{base}/manifest.webmanifest")[1])
+            self.assertEqual(m_local["start_url"], "/")
+            self.assertEqual(m_local["display"], "standalone")
+            m_phone = json.loads(self._call(f"{base}/manifest.webmanifest",
+                                            headers={**lan, "Cookie": f"fl_token={tok1}"})[1])
+            self.assertIn(tok1, m_phone["start_url"])
+            # Unpaired phone gets a friendly page, not the app
+            st, body, _ = self._call(f"{base}/", headers=lan)
+            self.assertEqual(st, 401)
+            self.assertIn("重新扫", body.decode("utf-8"))
+            # Pairing cookie is long-lived
+            _, _, hdrs = self._call(f"{base}/?token={tok1}", headers=lan)
+            self.assertIn("Max-Age=", hdrs.get("Set-Cookie", ""))
+
+            # Restart: same token (phone stays paired)
+            web.stop()
+            pipeline.stop(finalize_active=False)
+            cfg2, _, web2 = self._start(root, 18775, allow_lan=True)
+            self.assertEqual(web2.access_token, tok1)
+
+            # Reset from the phone: new token, old one rejected, caller gets new cookie
+            base2 = "http://127.0.0.1:18775"
+            lan2 = {"Host": "192.168.1.50:18775"}
+            st, body, hdrs = self._call(f"{base2}/api/lan/reset_token", data=b"{}", method="POST",
+                                        headers={**lan2, "Content-Type": "application/json",
+                                                 "Cookie": f"fl_token={tok1}"})
+            self.assertEqual(st, 200)
+            tok2 = web2.access_token
+            self.assertNotEqual(tok1, tok2)
+            self.assertIn(f"fl_token={tok2}", hdrs.get("Set-Cookie", ""))
+            self.assertEqual(token_file.read_text().strip(), tok2)
+            self.assertEqual(self._call(f"{base2}/api/status",
+                                        headers={**lan2, "Cookie": f"fl_token={tok1}"})[0], 401)
+            # An old shortcut URL token plus a current cookie still works
+            self.assertEqual(self._call(f"{base2}/?token={tok1}",
+                                        headers={**lan2, "Cookie": f"fl_token={tok2}"})[0], 200)
+
+    def test_qr_encoder_decodes(self) -> None:
+        import cv2
+        from fieldlab.web.qr import QrCode
+        det = cv2.QRCodeDetector()
+        for text in ["http://192.168.1.50:8765/?token=abcdefghijklmnopqrstuvwx",
+                     "http://My-MacBook-Pro.local:8765/?token=abcdefghijklmnopqrstuvwx" + "x" * 60]:
+            q = QrCode(text.encode())
+            img = np.where(np.array(q.modules), 0, 255).astype(np.uint8)
+            img = np.pad(img, 4, constant_values=255)
+            img = cv2.resize(img, None, fx=8, fy=8, interpolation=cv2.INTER_NEAREST)
+            self.assertEqual(det.detectAndDecode(img)[0], text)
+
+    def test_import_thumb_limited_to_scanned_folders(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cfg, _, _ = self._start(root, 18773, allow_lan=False)
+            base = "http://127.0.0.1:18773"
+            photos = root / "trip"
+            photos.mkdir()
+            img = photos / "a.jpg"
+            Image.fromarray(np.full((40, 60, 3), 128, dtype=np.uint8)).save(img)
+            q = urllib.parse.quote(str(img))
+            self.assertEqual(self._call(f"{base}/api/import/thumb?path={q}")[0], 403)
+            self.assertEqual(self._call(f"{base}/api/import/info?path={q}")[0], 403)
+            scan = self._call(f"{base}/api/import/scan", method="POST",
+                              data=json.dumps({"folder": str(photos)}).encode("utf-8"),
+                              headers={"Content-Type": "application/json"})
+            self.assertEqual(scan[0], 200)
+            self.assertEqual(self._call(f"{base}/api/import/thumb?path={q}")[0], 200)
+            self.assertEqual(self._call(f"{base}/api/import/info?path={q}")[0], 200)
+            # Traversal out of the scanned folder is still refused
+            outside = urllib.parse.quote(str(photos / ".." / "incoming" / ".." / ".." / "x.jpg"))
+            self.assertEqual(self._call(f"{base}/api/import/thumb?path={outside}")[0], 403)
+
+    def test_export_dir_change_works(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cfg = _make_temp_config(root)
+            pipeline = StreamingPipeline(cfg)
+            ok, msg, extra = pipeline.set_export_config(str(root / "exports"), subfolder="day1")
+            self.assertTrue(ok, msg)
+            self.assertEqual(cfg.output_path, (root / "exports" / "day1").resolve())
+
+
+class TestJpegFallback(unittest.TestCase):
+    def test_noisy_image_still_saves_jpeg(self) -> None:
+        from fieldlab.core.config import OutputConfig
+        from fieldlab.core.io_image import save_dual_outputs
+        rng = np.random.default_rng(0)
+        noisy = rng.random((800, 1200, 3), dtype=np.float32)
+        cfg = OutputConfig(save_tiff_16bit=False, jpeg_auto_levels=False, jpeg_sharpen=0.0)
+        with tempfile.TemporaryDirectory() as tmp:
+            _, jpg = save_dual_outputs(noisy, Path(tmp), "noise", cfg)
+            self.assertTrue(jpg and jpg.exists())
+            self.assertGreater(jpg.stat().st_size, 800 * 1200)  # bigger than the progressive buffer
+            with Image.open(jpg) as im:
+                self.assertEqual(im.size, (1200, 800))
+            self.assertEqual([p.name for p in Path(tmp).iterdir()], ["noise.jpg"])
 
 
 class TestJpegExport(unittest.TestCase):

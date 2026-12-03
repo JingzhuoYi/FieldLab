@@ -275,7 +275,7 @@ class StreamingPipeline:
             self._export_base_dir = str(base_path)
             self._export_subfolder = clean_sub
             self._export_layout = clean_layout
-            self.cfg.storage.output_dir = str(target_dir)
+            self.cfg.paths.output_dir = str(target_dir)
             self._live_preview_path = target_dir / "_live_preview.jpg"
             self._gallery_path = target_dir / "gallery.json"
             self._history = self._load_gallery()

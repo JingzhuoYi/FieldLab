@@ -4,13 +4,13 @@
 
 🌐 **[在线交互演示（无需安装，直接点开体验）](https://jingzhuoyi.github.io/FieldLab/)**
 
-[核心功能](#核心功能) · [快速开始](#快速开始) · [项目结构](#项目结构) · [运行测试](#运行测试)
+[核心功能](#核心功能) · [第一次使用](#第一次使用macos-分步说明) · [手机访问与安全](#手机访问与安全) · [项目结构](#项目结构) · [运行测试](#运行测试)
 
 ---
 
 ## 核心功能
 
-### 1. 六大实时计算摄影合成模式（手动版）
+### 1. 六大实时计算摄影合成模式（FieldLab · 手动版）
 
 | 模式 | 适用风光场景 | 算法与内存特性 |
 | :--- | :--- | :--- |
@@ -19,7 +19,7 @@
 | `max`（星轨 / 车轨变亮） | 星空旋转弧线、立交桥车轨、多朵烟花 | 逐张最大值叠加，**O(1) 恒定内存**，实时看着光轨生长 |
 | `median`（中位数去路人） | 热门景区自动抹除走动游客 | 16-bit 磁盘缓存 + 分条带流式计算，低内存不爆仓 |
 | `double`（二次 / 多重曝光） | 滤色 Screen / 透明叠化 Average / 正片叠底 Multiply | **O(1) 恒定内存**，3 种经典创意融合方式 |
-| `panorama`（全景接片合成） | 多张手持/三脚架宽幅扫拍无缝接片 | SIFT + 焦距自标定 + 圆柱全局优化 + 多频段无缝融合 + 自动裁黑边，支持 **6 种投影实时切换**（Auto / Panini / Rectilinear / Cylindrical / Equirectangular / Stereographic） |
+| `panorama`（全景接片合成，**实验性**） | 多张手持/三脚架宽幅扫拍无缝接片（复杂场景可能拼接失败，界面中标注为「不成熟」） | SIFT + 焦距自标定 + 圆柱全局优化 + 多频段无缝融合 + 自动裁黑边，支持 **6 种投影实时切换**（Auto / Panini / Rectilinear / Cylindrical / Equirectangular / Stereographic） |
 
 ### 2. AutoPilot 自动版（远程控参 + 自动测光 + 一键场景）
 - **索尼机身 / 镜头参数库**：内置主流索尼 E 卡口机身与索尼/适马镜头规格，USB 实时同步与修改 ISO / 光圈 / 快门 / EV 补偿。
@@ -29,78 +29,118 @@
 ### 3. 暗房级 Web 交互体验
 - **中英文完整双语界面**，一键切换（含全部模式、场景、设置与上下文 `?` 使用指南）。
 - **8 套定制暗房 / 浅色主题**（暗夜绯红、霓虹玫影、薄荷落日、樱花绯红、深海瓷白、紫金波普、英伦学院、丝绒红酒），带三层同步圆形扩散动效与浅色高对比语义适配。
-- **零拷贝本地文件夹批量导入**：直接原地流式合成已有 `.ARW` / `.JPG` 照片目录。
-- **手机同局域网访问（需手动开启）**：用 `python run.py --lan` 启动后，同一 Wi-Fi 下手机浏览器打开带访问口令的网址，即可远程看图、控参、保存成片到相册。详见[手机访问与安全](#手机访问与安全)。
+- **BatchLab · 导入版**：选择本地照片文件夹，浏览缩略图、勾选要合成的照片，零拷贝原地流式合成已有 `.ARW` / `.JPG` / `.TIFF` 照片，带实时进度。
+- **户外手机版**：双击 `Start_FieldLab_户外手机版.command`，电脑弹出二维码，手机扫码即可远程看图、控参、保存成片到相册；可添加到手机主屏幕，像 App 一样一点就开；户外可用手机热点。默认关闭，开启后有访问口令保护，详见[手机访问与安全](#手机访问与安全)。
 
 ---
 
-## 快速开始
+## 第一次使用（macOS 分步说明）
 
-### 方式一：双击一键启动（最推荐，无需敲命令）
+下面以 Mac 为例，从零开始一步步来。**第 1～4 步只需要做一次，而且要在有网络的地方做**（要下载几百 MB 的依赖包）。
 
-下载或克隆仓库后，直接**双击**对应系统的启动文件即可：
-- **macOS**：双击 `Start_FieldLab.command`（首次若提示“来自身份不明的开发者”，右键 → 打开 确认一次即可）
-- **Windows**：双击 `Start_FieldLab.bat`
+### 第 1 步：确认电脑上有 Python 3.9 或更新版本
+打开「终端」（启动台里搜索“终端”），输入：
+```bash
+python3 --version
+```
+- 显示 `Python 3.9.x` 或更高（如 3.12、3.13）就可以，直接进入第 2 步；
+- 如果弹出“需要安装命令行开发者工具”，点「安装」，装完再输入一次；
+- 也可以到 [python.org](https://www.python.org/downloads/) 下载安装最新版 Python。
 
-一键启动器会自动完成：
-1. 若服务已在后台运行，直接为你重新打开浏览器页面；
-2. 首次自动创建 `.venv` 并检测安装缺失的 Python 依赖包；
-3. macOS 上如缺少 `gphoto2` 且已装 Homebrew，自动执行 `brew install gphoto2`（否则自动以本地/导入模式启动）；
-4. 服务就绪后自动在默认浏览器打开 **http://localhost:8765**。
+### 第 2 步（可选）：安装 gphoto2，用于 USB 直连索尼相机
+只想导入已有照片、不需要连相机的话可以跳过。需要连相机时，先安装 [Homebrew](https://brew.sh/)，再在终端输入：
+```bash
+brew install gphoto2
+```
+> 如果已经装了 Homebrew 但没装 gphoto2，双击启动器时也会自动帮你安装。
 
-### 方式二：命令行手动安装与启动
+### 第 3 步：用 git 下载 FieldLab（推荐，不要下载 ZIP）
+在终端输入：
+```bash
+cd ~/Desktop
+git clone https://github.com/JingzhuoYi/FieldLab.git
+```
+桌面上会多出一个 `FieldLab` 文件夹。用 git 下载的好处是：以后更新只需要在这个文件夹里运行一次 `git pull`，你的照片和设置都不会丢。
+> 用 ZIP 下载的文件可能被 macOS 打上“隔离”标记，导致启动器双击打不开，所以不推荐。
+
+### 第 4 步：第一次启动（需要联网）
+打开 `FieldLab` 文件夹，**双击 `Start_FieldLab.command`**：
+- 如果提示“无法打开，因为来自身份不明的开发者”：**右键（或按住 Control 点按）→ 打开 → 打开**，只需要确认这一次；
+- 第一次会自动创建 Python 环境并下载依赖，大约 1～3 分钟，终端窗口里会显示进度；
+- 完成后浏览器会自动打开 **http://localhost:8765**，看到 FieldLab 页面就说明安装成功了。
+
+这一步启动的是**仅本机模式**：只有这台电脑能打开网页，最安全。用完直接关闭终端窗口即可。
+
+### 第 5 步：用手机连接（户外手机版）
+想在户外用手机看图、控参时，**双击 `Start_FieldLab_户外手机版.command`**：
+
+1. **系统弹窗请点「允许」**：第一次运行时，macOS 可能会弹出「是否允许 Python 接受传入网络连接？」和/或「允许查找本地网络上的设备？」，**都点「允许」**，否则手机连不上电脑。
+   - 如果不小心点了拒绝：`系统设置 → 网络 → 防火墙 → 选项`，把 Python 改为「允许传入连接」；以及 `系统设置 → 隐私与安全性 → 本地网络`，打开「终端」。
+2. **扫码**：电脑上会自动弹出一个扫码页，手机和电脑连在**同一个 Wi-Fi** 下，用 iPhone 自带的相机对准二维码，点弹出的链接即可打开 FieldLab。
+   - 户外没有 Wi-Fi：打开手机的「个人热点」，让电脑连上这个热点，再扫码。
+3. **添加到主屏幕**：在手机 Safari 里点底部的「分享」按钮 →「添加到主屏幕」→「添加」。以后手机上直接点这个 FieldLab 图标就能打开，**不用再扫码**。
+
+> 运行期间电脑不会自动休眠（但合上盖子仍会休眠）。用完关闭终端窗口即可退出。
+
+### 以后每次使用
+- 只用电脑：双击 `Start_FieldLab.command`；
+- 要用手机：双击 `Start_FieldLab_户外手机版.command`，然后在手机上点主屏幕的 FieldLab 图标；
+- 更新到最新版：在终端进入 `FieldLab` 文件夹，运行 `git pull`。
+
+---
+
+## 手机访问与安全
+
+为了安全，FieldLab **默认只允许本机访问**（只监听 `127.0.0.1`），同一网络里的其他设备打不开。只有用「户外手机版」启动器、`python run.py --lan`，或在 `config.yaml` 设置 `web.allow_lan: true` 时才会开放给手机。开启后：
+
+- 会生成一个**访问口令**，保存在 FieldLab 文件夹里的 `.fieldlab_lan_token` 文件中（已被 git 忽略，不会上传）。口令长期有效，手机扫码一次后就会记住，重启电脑也不用重新扫码；
+- **没有口令的请求一律拒绝**。扫码页和网页 `⚙` 设置里显示的网址都带着口令，请不要发给别人；
+- 如果担心口令泄露，在网页 `⚙` 设置里点「♻️ 重置口令」，其他手机需要重新扫码；
+- 别的网页不能偷偷调用 FieldLab 的接口；缩略图与照片信息接口只能读取你在 BatchLab 中扫描过的文件夹（以及输入/输出目录），读不到电脑上的其他文件。
+
+> 建议只在自己的手机热点或家庭网络中使用手机访问，避免在咖啡馆、酒店等公共 Wi-Fi 下开启。
+
+---
+
+## 其他启动方式与平台
+
+### Windows
+双击 `Start_FieldLab.bat`，会自动创建环境、安装依赖并打开浏览器（以文件夹监听模式运行）。如需边拍边合成，可配合索尼官方 Imaging Edge Desktop 把照片存入 `data/incoming/` 目录。
+
+### 命令行手动安装与启动
 ```bash
 # macOS / Linux
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+python run.py          # 仅本机
+python run.py --lan    # 允许手机访问
 
 # Windows (PowerShell)
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+python run.py
 ```
-> 如需在 macOS / Linux 上 USB 直连索尼相机，请先安装 [gphoto2](http://www.gphoto.org/)（macOS：`brew install gphoto2`；Linux：`sudo apt install gphoto2`）。
+- 已安装 `gphoto2` 时自动进入 USB 相机联机模式；未安装时自动使用本地文件夹监听模式（`--source watch`）。两种模式下 BatchLab 导入都可用。
+- Linux 安装 gphoto2：`sudo apt install gphoto2`。
 
 ### 平台支持说明
 
-| 平台 | 支持情况 | 使用方式 |
-| :--- | :--- | :--- |
-| **macOS / Linux** | 完整支持（USB 联机 + 远程控参 + 文件夹监听 + 批量导入） | 安装 `gphoto2` 后直接 `python run.py` |
-| **Windows** | 支持 Web 控制台、本地批量导入、原生选文件夹弹窗、文件夹实时监听 | 直接 `python run.py`（自动进入 `watch` 监听模式）；如需边拍边合成，可配合索尼官方 Imaging Edge Desktop 将照片存入 `data/incoming/` 目录 |
-| **iOS (iPhone / iPad)** | 作为**浏览器访问端**完整支持（不可在手机本地运行 Python） | 电脑端以 `python run.py --lan` 启动后，同一 Wi-Fi 下用 Safari 打开 `⚙` 中显示的带口令网址，即可远程看图、控参、保存成片到相册 |
+| 平台 | 支持情况 |
+| :--- | :--- |
+| **macOS / Linux** | 完整支持（USB 联机 + 远程控参 + 文件夹监听 + BatchLab 批量导入） |
+| **Windows** | Web 控制台、BatchLab 批量导入、原生选文件夹弹窗、文件夹实时监听（暂不支持 USB 联机） |
+| **iPhone / iPad / 安卓手机** | 作为**浏览器访问端**使用（手机上不能运行 Python），见上方「第 5 步」 |
 
-### 1. 一键启动 Web 控制台（推荐）
-```bash
-python run.py
-```
-- **智能识别模式**：已安装 `gphoto2` 时自动进入 USB 相机联机模式（插上相机即可开拍，网页底部的「本地照片文件夹批量导入」同样可用）；未安装 `gphoto2` 时自动回退到本地文件夹监听模式（`--source watch`）。
-- 打开浏览器访问 **http://localhost:8765** 即可使用。
-
-### 手机访问与安全
-
-为了安全，FieldLab **默认只允许本机访问**（只监听 `127.0.0.1`），同一网络里的其他设备打不开。需要用手机看图或控参时：
-
-```bash
-python run.py --lan
-```
-
-或在 `config.yaml` 中设置 `web.allow_lan: true`（双击启动器也会生效）。开启后：
-- 启动时会生成一个**随机访问口令**，终端和网页 `⚙` 设置里显示的手机网址形如 `http://192.168.x.x:8765/?token=...`，口令已包含在网址中；
-- 手机打开一次后口令会记在浏览器里，之后直接刷新即可；**没有口令的请求一律拒绝**，所以请不要把这个网址发给别人；
-- 每次重启口令都会变化。如需固定口令，可在 `config.yaml` 填写 `web.access_token`；
-- 缩略图与照片信息接口只能读取你在 BatchLab 中扫描过的目录（以及输入/输出目录），不能读取电脑上的其他文件。
-
-> 建议只在自己的家庭 / 个人热点网络中开启手机访问，避免在咖啡馆、酒店等公共 Wi-Fi 下使用 `--lan`。
-
-### 2. 连接索尼微单实拍前的相机设置（仅需一次）
+### 连接索尼微单实拍前的相机设置（仅需一次）
 在相机菜单设置：
 1. `设置` → `USB 连接` → **`电脑遥控`（PC Remote）**
 2. `设置` → `电脑遥控设置` → `静止影像保存目的地` → **`电脑 + 相机`**
 
-插上 Type-C 数据线后直接运行 `python run.py`（或显式指定 `python -m fieldlab run --source gphoto2`）。
+插上 Type-C 数据线后双击启动器（或运行 `python run.py`）即可，需先完成上面的第 2 步安装 gphoto2。
 
-### 3. 命令行离线批量处理
+### 命令行离线批量处理
 ```bash
 python -m fieldlab process --mode hdr /path/to/your/bracket_folder/
 python -m fieldlab process --mode mean /path/to/your/waterfall_arws/
@@ -116,7 +156,10 @@ python -m fieldlab process --mode panorama /path/to/your/pano_shots/
 ```text
 FieldLab/
 ├── README.md              # 项目主页与使用说明
-├── run.py                 # 一键启动入口（python run.py）
+├── Start_FieldLab.command # macOS 双击启动（仅本机）
+├── Start_FieldLab_户外手机版.command  # macOS 双击启动（手机扫码访问 + 防休眠）
+├── Start_FieldLab.bat     # Windows 双击启动
+├── run.py                 # 命令行启动入口（python run.py [--lan]）
 ├── config.yaml            # 全局配置文件（输出目录、端口、默认模式等）
 ├── requirements.txt       # Python 依赖清单
 ├── fieldlab/              # 核心源码包
@@ -125,7 +168,7 @@ FieldLab/
 │   ├── camera/            # 相机远程控制、AutoPilot 自动测光/拍摄、模拟器
 │   ├── processors/        # 6 大计算摄影合成算法（均值/HDR/星轨/中位数/重曝/全景）
 │   ├── sources/           # 照片输入源（gphoto2 USB 联机 / 文件夹监听）
-│   └── web/               # Web 控制台界面（index.html）与 HTTP API 服务
+│   └── web/               # Web 控制台界面（index.html）、HTTP API 服务、手机扫码页与二维码生成
 └── tests/                 # 自动化单元测试
 ```
 

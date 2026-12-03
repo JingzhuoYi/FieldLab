@@ -14,3 +14,4 @@ data/
 tmpfile*
 ui_layout_preview.html
 my_custom_photo_stack_layout*.html
+.fieldlab_lan_token

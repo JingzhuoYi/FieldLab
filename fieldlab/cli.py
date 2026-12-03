@@ -93,8 +93,9 @@ def cmd_run(args: argparse.Namespace) -> int:
     print("=" * 64)
     print(f"  FieldLab 运行中! (模式: {cfg.pipeline.default_mode}, 输入源: {args.source})")
     print(f"  Web 控制台 : http://localhost:{cfg.web.port}")
-    if web.lan_url:
-        print(f"  手机访问   : {web.lan_url}")
+    if web.allow_lan:
+        print(f"  手机访问   : {web.lan_url()}")
+        print(f"  扫码页     : http://127.0.0.1:{cfg.web.port}/pair")
         print("               （同一 Wi-Fi 下打开，网址自带访问口令，请勿分享给他人）")
     else:
         print("  手机访问   : 未开启（仅本机可用；需要时用 `python run.py --lan` 启动）")
