@@ -4,7 +4,7 @@
 
 🌐 **[在线交互演示（无需安装，直接点开体验）](https://jingzhuoyi.github.io/FieldLab/)**
 
-[核心功能](#核心功能) · [第一次使用](#第一次使用macos-分步说明) · [手机访问与安全](#手机访问与安全) · [项目结构](#项目结构) · [运行测试](#运行测试)
+[核心功能](#核心功能) · [第一次使用（Mac）](#第一次使用macos-分步说明) · [第一次使用（Windows）](#第一次使用windows-分步说明) · [手机访问与安全](#手机访问与安全) · [项目结构](#项目结构) · [运行测试](#运行测试)
 
 ---
 
@@ -82,10 +82,69 @@ git clone https://github.com/JingzhuoYi/FieldLab.git
 
 > 运行期间电脑不会自动休眠（但合上盖子仍会休眠）。用完关闭终端窗口即可退出。
 
-### 以后每次使用
+### 以后每次使用（Mac）
 - 只用电脑：双击 `Start_FieldLab.command`；
 - 要用手机：双击 `Start_FieldLab_户外手机版.command`，然后在手机上点主屏幕的 FieldLab 图标；
 - 更新到最新版：在终端进入 `FieldLab` 文件夹，运行 `git pull`。
+
+---
+
+## 第一次使用（Windows 分步说明）
+
+适用于 Windows 10 / 11。和 Mac 一样，**第 1～4 步只需要做一次，而且要在有网络的地方做**。
+
+> Windows 上暂时**不能用 USB 直连相机**（gphoto2 不支持 Windows），也就用不了「自动拍摄」板块。「批量导入」、手机访问，以及配合相机官方软件的「手动拍摄」都可以正常使用。
+
+### 第 1 步：安装 Python 3.9 或更新版本
+1. 打开 [python.org/downloads](https://www.python.org/downloads/)，点黄色的「Download Python 3.x」按钮下载安装包；
+2. 双击安装包，**在第一页最下面勾选「Add python.exe to PATH」**，再点「Install Now」；
+3. 装完后检查一下：按 `Win + R`，输入 `cmd` 回车，在黑色窗口里输入：
+   ```bat
+   python --version
+   ```
+   显示 `Python 3.x.x` 就说明装好了。
+> 如果输入后弹出了 Microsoft Store，或者提示“找不到 Python”，说明没装好或者没勾 PATH，重新运行安装包，选「Modify」把 PATH 勾上即可。
+
+### 第 2 步：安装 Git
+打开 [git-scm.com/download/win](https://git-scm.com/download/win) 下载 Git for Windows，安装时一路点「Next」用默认选项即可。
+
+### 第 3 步：用 git 下载 FieldLab（推荐，不要下载 ZIP）
+1. 打开「文件资源管理器」，进入你想放 FieldLab 的位置（比如「桌面」或 `D:\`）；
+2. 点一下窗口上方的**地址栏**，输入 `cmd` 回车，会在这个位置打开一个命令窗口；
+3. 输入：
+   ```bat
+   git clone https://github.com/JingzhuoYi/FieldLab.git
+   ```
+这里会多出一个 `FieldLab` 文件夹。以后更新只要在这个文件夹里用同样的方法打开命令窗口，运行 `git pull` 即可。
+> 如果一定要下载 ZIP：解压**之前**先右键 ZIP →「属性」→ 勾选「解除锁定」→「确定」，否则双击启动文件时会被 Windows 拦截。
+
+### 第 4 步：第一次启动（需要联网）
+打开 `FieldLab` 文件夹，**双击 `Start_FieldLab.bat`**：
+- 如果出现蓝色的「Windows 已保护你的电脑」：点「更多信息」→「仍要运行」；
+- 第一次会自动创建 Python 环境并下载依赖，大约 1～3 分钟，黑色窗口里会显示进度；
+- 完成后浏览器会自动打开 **http://localhost:8765**，看到 FieldLab 页面就说明安装成功了。
+
+这一步是**仅本机模式**，只有这台电脑能打开网页。用完直接关闭黑色窗口即可。
+> 文件扩展名默认是隐藏的，`Start_FieldLab.bat` 可能只显示为 `Start_FieldLab`，类型为「Windows 批处理文件」。
+
+### 第 5 步：用手机连接（户外手机版）
+**双击 `Start_FieldLab_户外手机版.bat`**：
+
+1. **防火墙弹窗请点「允许访问」**：第一次运行时会弹出「Windows 安全中心已阻止此应用的部分功能」。**把「专用网络」和「公用网络」两个勾都勾上**，再点「允许访问」。手机热点常常被 Windows 当成公用网络，不勾的话手机会连不上（不用担心安全，没有访问口令的设备一律会被拒绝）。
+   - 如果不小心点了取消：开始菜单搜索「允许应用通过 Windows 防火墙」→ 点「更改设置」→ 找到 Python，把「专用」「公用」都勾上 →「确定」。
+2. **扫码**：浏览器会自动打开扫码页。手机和电脑连在**同一个 Wi-Fi** 下，用手机相机扫二维码，点弹出的链接。
+   - 户外没有 Wi-Fi：打开手机的「个人热点」，让电脑连上这个热点，再扫码。
+3. **添加到主屏幕**：iPhone 在 Safari 里点「分享」→「添加到主屏幕」；安卓在 Chrome 右上角「⋮」→「添加到主屏幕」。以后点主屏幕图标即可，不用再扫码。
+
+> 运行期间电脑不会自动睡眠，但合上笔记本盖子仍可能睡眠。
+
+### 在 Windows 上边拍边合成（不用 USB 联机）
+用 USB 线连接相机（相机设为「电脑遥控」），用索尼官方软件 **Imaging Edge Desktop** 的 Remote 功能拍摄，并把它的照片保存位置设为 `FieldLab\data\incoming` 文件夹。每传来一张照片，FieldLab 的「手动拍摄」板块就会自动接收并实时合成。
+
+### 以后每次使用（Windows）
+- 只用电脑：双击 `Start_FieldLab.bat`；
+- 要用手机：双击 `Start_FieldLab_户外手机版.bat`，然后在手机上点主屏幕的 FieldLab 图标；
+- 更新到最新版：在 `FieldLab` 文件夹的地址栏输入 `cmd` 回车，运行 `git pull`。
 
 ---
 
@@ -103,9 +162,6 @@ git clone https://github.com/JingzhuoYi/FieldLab.git
 ---
 
 ## 其他启动方式与平台
-
-### Windows
-双击 `Start_FieldLab.bat`，会自动创建环境、安装依赖并打开浏览器（以文件夹监听模式运行）。如需边拍边合成，可配合索尼官方 Imaging Edge Desktop 把照片存入 `data/incoming/` 目录。
 
 ### 命令行手动安装与启动
 ```bash
@@ -130,7 +186,7 @@ python run.py
 | 平台 | 支持情况 |
 | :--- | :--- |
 | **macOS / Linux** | 完整支持（USB 联机 + 远程控参 + 文件夹监听 + 批量导入） |
-| **Windows** | Web 控制台、批量导入、原生选文件夹弹窗、文件夹实时监听（暂不支持 USB 联机） |
+| **Windows 10 / 11** | Web 控制台、批量导入、手机访问、文件夹实时监听（暂不支持 USB 联机和「自动拍摄」），见上方 Windows 分步说明 |
 | **iPhone / iPad / 安卓手机** | 作为**浏览器访问端**使用（手机上不能运行 Python），见上方「第 5 步」 |
 
 ### 连接索尼微单实拍前的相机设置（仅需一次）
@@ -158,7 +214,8 @@ FieldLab/
 ├── README.md              # 项目主页与使用说明
 ├── Start_FieldLab.command # macOS 双击启动（仅本机）
 ├── Start_FieldLab_户外手机版.command  # macOS 双击启动（手机扫码访问 + 防休眠）
-├── Start_FieldLab.bat     # Windows 双击启动
+├── Start_FieldLab.bat     # Windows 双击启动（仅本机）
+├── Start_FieldLab_户外手机版.bat      # Windows 双击启动（手机扫码访问 + 防睡眠）
 ├── run.py                 # 命令行启动入口（python run.py [--lan]）
 ├── config.yaml            # 全局配置文件（输出目录、端口、默认模式等）
 ├── requirements.txt       # Python 依赖清单

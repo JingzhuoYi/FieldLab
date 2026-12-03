@@ -27,6 +27,19 @@ def _setup_logging(verbose: bool = False) -> None:
     )
 
 
+def _keep_windows_awake() -> None:
+    """While serving phones on Windows, stop the PC from sleeping (macOS launcher uses caffeinate)."""
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+
+        es_continuous, es_system_required = 0x80000000, 0x00000001
+        ctypes.windll.kernel32.SetThreadExecutionState(es_continuous | es_system_required)
+    except Exception:  # never block startup over this
+        pass
+
+
 def cmd_run(args: argparse.Namespace) -> int:
     cfg = load_config(args.config)
     if args.mode:
@@ -39,6 +52,8 @@ def cmd_run(args: argparse.Namespace) -> int:
         cfg.pipeline.idle_timeout_sec = args.timeout
     if args.no_align:
         cfg.pipeline.align_frames = False
+    if cfg.web.allow_lan:
+        _keep_windows_awake()
 
     pipeline = StreamingPipeline(cfg)
     simulator = CameraSimulator(cfg.incoming_path)

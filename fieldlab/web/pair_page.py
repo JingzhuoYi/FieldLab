@@ -65,7 +65,7 @@ def render_pair_page(info: dict) -> str:
 <h1>📱 手机连接还没打开</h1>
 <p class="sub">现在是「仅本机」模式，手机连不上。</p>
 <div class="card">关掉现在这个 FieldLab 窗口，然后双击项目文件夹里的
-<code>Start_FieldLab_户外手机版.command</code>，这里就会出现可以扫的二维码。</div>
+<code>Start_FieldLab_户外手机版</code> 启动器（Mac 为 .command，Windows 为 .bat），这里就会出现可以扫的二维码。</div>
 </div></body></html>"""
 
     url = html.escape(info.get("url") or "")
