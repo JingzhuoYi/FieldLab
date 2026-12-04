@@ -39,6 +39,8 @@
 下面以 Mac 为例，从零开始一步步来。**第 1～4 步只需要做一次，而且要在有网络的地方做**（要下载几百 MB 的依赖包）。
 
 ### 第 1 步：确认电脑上有 Python 3.9 或更新版本
+> 💡 如果电脑上已经有 Python 3.9 或更新版本，可以跳过这一步。不确定的话按下面的方法查一下。
+
 打开「终端」（启动台里搜索“终端”），输入：
 ```bash
 python3 --version
@@ -96,6 +98,8 @@ git clone https://github.com/JingzhuoYi/FieldLab.git
 > Windows 上暂时**不能用 USB 直连相机**（gphoto2 不支持 Windows），也就用不了「自动拍摄」板块。「批量导入」、手机访问，以及配合相机官方软件的「手动拍摄」都可以正常使用。
 
 ### 第 1 步：安装 Python 3.9 或更新版本
+> 💡 如果电脑上已经装过 Python 3.9 或更新版本，可以跳过安装，直接看下面第 3 条检查一下即可（显示 3.9 及以上就进入第 2 步）。
+
 1. 打开 [python.org/downloads](https://www.python.org/downloads/)，点黄色的「Download Python 3.x」按钮下载安装包；
 2. 双击安装包，**在第一页最下面勾选「Add python.exe to PATH」**，再点「Install Now」；
 3. 装完后检查一下：按 `Win + R`，输入 `cmd` 回车，在黑色窗口里输入：
