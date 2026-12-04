@@ -20,6 +20,7 @@ from typing import List, Optional, Set
 from ..camera.autopilot import AutoPilotEngine
 from ..camera.camera_control import CameraController
 from ..core.config import AppConfig
+from ..core.keep_awake import KeepAwake
 from ..core.io_image import is_supported_image, read_photo_info, render_thumbnail_jpeg
 from ..core.models import StackMode
 from ..core.pipeline import StreamingPipeline
@@ -118,6 +119,9 @@ class FieldLabWebServer:
         self.autopilot = autopilot or AutoPilotEngine(cfg, pipeline, self.camera_controller)
         self._httpd: Optional[ThreadingHTTPServer] = None
         self._thread: Optional[threading.Thread] = None
+        self._handler_cls = None
+        self._lan_switch_lock = threading.Lock()
+        self.keep_awake = KeepAwake()
 
         # LAN access is opt-in. When enabled, every non-local request must carry the access
         # token (URL ?token=..., cookie, or X-FieldLab-Token header). The token is stored in
@@ -185,6 +189,37 @@ class FieldLabWebServer:
             "url": self.lan_url(ip),
             "mdns_url": self.lan_url(self._mdns_host) if self._mdns_host else None,
         }
+
+    def set_lan_enabled(self, enabled: bool) -> bool:
+        """Turn phone (LAN) access on/off while running by re-binding the listener.
+
+        Returns the resulting state. On a bind failure it falls back to local-only.
+        """
+        with self._lan_switch_lock:
+            enabled = bool(enabled)
+            if enabled == self.allow_lan and self._httpd is not None:
+                return self.allow_lan
+            if enabled:
+                self.access_token = self._load_or_create_token()
+                if self._mdns_host is None:
+                    self._mdns_host = get_mdns_hostname()
+            self.allow_lan = enabled
+            self.cfg.web.allow_lan = enabled
+            self._stop_listener()
+            try:
+                self._start_listener()
+            except OSError as exc:
+                logger.warning("Could not switch phone access to %s (%s); falling back to local-only", enabled, exc)
+                self.allow_lan = False
+                self.cfg.web.allow_lan = False
+                self._start_listener()
+            if self.allow_lan:
+                self.keep_awake.enable()
+                logger.info("Phone access ON: %s", self.lan_url())
+            else:
+                self.keep_awake.disable()
+                logger.info("Phone access OFF (local-only)")
+            return self.allow_lan
 
     def icon_png(self, size: int) -> bytes:
         if size not in self._icon_cache:
@@ -303,6 +338,11 @@ class FieldLabWebServer:
                 self.end_headers()
                 self.wfile.write(body)
 
+            def _is_this_computer(self) -> bool:
+                """True only for the browser on the computer itself (never for a paired phone)."""
+                host_name = _host_without_port(self.headers.get("Host", ""))
+                return host_name in LOOPBACK_HOSTNAMES and _is_loopback_addr(self.client_address[0])
+
             def _check_access(self, method: str, query: dict) -> bool:
                 """
                 Returns True when the request may proceed; otherwise sends an error and returns False.
@@ -420,7 +460,7 @@ class FieldLabWebServer:
                     return
 
                 if route == "/api/network":
-                    self._send_json(server_ref.network_info())
+                    self._send_json({**server_ref.network_info(), "can_toggle": self._is_this_computer()})
                     return
 
                 if route == "/pair":
@@ -533,6 +573,16 @@ class FieldLabWebServer:
                 if not self._check_access("POST", urllib.parse.parse_qs(parsed.query)):
                     return
                 body = self._read_json_body()
+
+                if route == "/api/lan/set":
+                    if not self._is_this_computer():
+                        self._send_json({"ok": False, "error": "只能在电脑本机上开关手机访问"}, HTTPStatus.FORBIDDEN)
+                        return
+                    want = bool(body.get("enabled"))
+                    # Respond first, then re-bind: this request is served by the listener being replaced.
+                    self._send_json({"ok": True, "lan_enabled": want})
+                    threading.Thread(target=server_ref.set_lan_enabled, args=(want,), name="LanSwitch", daemon=True).start()
+                    return
 
                 if route == "/api/lan/reset_token":
                     if not server_ref.allow_lan:
@@ -764,15 +814,26 @@ class FieldLabWebServer:
 
         if not self.allow_lan and self.cfg.web.host not in ("127.0.0.1", "localhost", "::1"):
             logger.warning("web.host=%s ignored: LAN access is off (set web.allow_lan: true to enable)", self.cfg.web.host)
-        self._httpd = ThreadingHTTPServer((self.bind_host, int(self.cfg.web.port)), Handler)
-        self._thread = threading.Thread(target=self._httpd.serve_forever, name="WebServer", daemon=True)
-        self._thread.start()
+        self._handler_cls = Handler
+        self._start_listener()
+        if self.allow_lan:
+            self.keep_awake.enable()
         logger.info("Web UI listening at http://localhost:%d", self.cfg.web.port)
 
-    def stop(self) -> None:
+    def _start_listener(self) -> None:
+        self._httpd = ThreadingHTTPServer((self.bind_host, int(self.cfg.web.port)), self._handler_cls)
+        self._thread = threading.Thread(target=self._httpd.serve_forever, name="WebServer", daemon=True)
+        self._thread.start()
+
+    def _stop_listener(self) -> None:
         if self._httpd is not None:
             self._httpd.shutdown()
             self._httpd.server_close()
             self._httpd = None
         if self._thread is not None:
             self._thread.join(timeout=3.0)
+            self._thread = None
+
+    def stop(self) -> None:
+        self._stop_listener()
+        self.keep_awake.disable()

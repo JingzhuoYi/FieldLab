@@ -597,6 +597,51 @@ class TestWebSecurityAndExport(unittest.TestCase):
             self.assertTrue(net["lan_enabled"])
             self.assertIn(f"token={tok}", net["url"])
 
+    def test_switch_phone_access_at_runtime(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg, _, web = self._start(Path(tmp), 18776, allow_lan=False)
+            base = "http://127.0.0.1:18776"
+            js = {"Content-Type": "application/json"}
+            net = json.loads(self._call(f"{base}/api/network")[1])
+            self.assertFalse(net["lan_enabled"])
+            self.assertTrue(net["can_toggle"])
+
+            def wait_for(state: bool) -> dict:
+                for _ in range(50):
+                    try:
+                        n = json.loads(self._call(f"{base}/api/network")[1])
+                        if n["lan_enabled"] is state:
+                            return n
+                    except Exception:
+                        pass
+                    time.sleep(0.1)
+                self.fail(f"phone access did not switch to {state}")
+
+            st, body, _ = self._call(f"{base}/api/lan/set", data=b'{"enabled": true}', method="POST", headers=js)
+            self.assertEqual(st, 200)
+            net = wait_for(True)
+            self.assertEqual(web.bind_host, "0.0.0.0")
+            tok = web.access_token
+            self.assertTrue(tok and f"token={tok}" in net["url"])
+            lan_host = {"Host": "192.168.1.50:18776"}
+            self.assertEqual(self._call(f"{base}/api/status", headers=lan_host)[0], 401)
+            phone = {**lan_host, "Cookie": f"fl_token={tok}"}
+            self.assertEqual(self._call(f"{base}/api/status", headers=phone)[0], 200)
+            # A paired phone can neither see nor use the switch
+            self.assertFalse(json.loads(self._call(f"{base}/api/network", headers=phone)[1])["can_toggle"])
+            self.assertEqual(self._call(f"{base}/api/lan/set", data=b'{"enabled": false}', method="POST",
+                                        headers={**phone, **js})[0], 403)
+
+            st, _, _ = self._call(f"{base}/api/lan/set", data=b'{"enabled": false}', method="POST", headers=js)
+            self.assertEqual(st, 200)
+            wait_for(False)
+            self.assertEqual(web.bind_host, "127.0.0.1")
+            self.assertEqual(self._call(f"{base}/api/status", headers=phone)[0], 403)
+            # Turning it back on keeps the same token, so paired phones keep working
+            self._call(f"{base}/api/lan/set", data=b'{"enabled": true}', method="POST", headers=js)
+            wait_for(True)
+            self.assertEqual(web.access_token, tok)
+
     def test_token_persists_resets_and_pairing_assets(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

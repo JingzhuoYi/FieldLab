@@ -1872,6 +1872,10 @@
       <div id="lanStatusDesc" style="font-size:11px;color:var(--muted);" data-i18n="lanDesc">
         手机连接同一 Wi-Fi 后，用浏览器打开下方地址即可远程看图、控参、保存成片到相册：
       </div>
+      <div id="lanToggleRow" style="display:none;align-items:center;gap:8px;margin:8px 0 2px;flex-wrap:wrap;">
+        <button id="lanToggleBtn" class="drawer-close" style="background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:700;padding:7px 12px;" onclick="toggleLanAccess()" data-i18n="lanTurnOnBtn">📱 开启手机访问</button>
+        <span id="lanToggleState" style="font-size:11px;color:var(--muted);"></span>
+      </div>
       <div class="lan-box">
         <input type="text" id="lanUrlInput" value="正在获取局域网 IP..." readonly />
         <button class="drawer-close" style="background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:700;padding:7px 10px;" onclick="copyLanUrl()" data-i18n="copyBtn">📋 复制</button>
@@ -2177,7 +2181,16 @@
         resetTokenBtn: "♻️ 重置口令",
         resetTokenConfirm: "重置后，所有已连接的手机（除了当前这台设备）都要重新扫码。确定重置吗？",
         resetTokenDone: "✅ 口令已重置，其他手机需重新扫码",
-        lanDisabledTip: "⚠️ 需要手机访问：关掉当前窗口，双击「Start_FieldLab_户外手机版」启动器即可（Mac 为 .command，Windows 为 .bat）。",
+        lanDisabledTip: "需要用手机时，点上方「📱 开启手机访问」（也可以用「户外手机版」启动器）。",
+        lanDisabledTipRemote: "手机访问未开启，只能在电脑上开启。",
+        lanTurnOnBtn: "📱 开启手机访问",
+        lanTurnOffBtn: "⏹ 关闭手机访问",
+        lanStateOn: "手机访问：已开启（电脑不会自动休眠）",
+        lanStateOff: "手机访问：未开启",
+        lanSwitching: "正在切换...",
+        lanOnDone: "✅ 已开启。点「🔳 显示扫码二维码」，用手机扫码。第一次开启时如有防火墙/网络权限弹窗，请点「允许」。",
+        lanOffDone: "已关闭手机访问，现在只有这台电脑能打开。",
+        lanSwitchFailed: "⚠️ 切换失败：{err}",
         lanTokenTip: "🔒 网址含访问口令（长期有效），请勿外传。IP：{ip}",
         lanCopied: "✅ 已复制手机访问网址！",
         lanSelected: "已选中网址，按 Cmd+C 复制",
@@ -2441,7 +2454,16 @@
         resetTokenBtn: "♻️ Reset access code",
         resetTokenConfirm: "After reset, every paired phone (except this device) must scan the QR code again. Reset now?",
         resetTokenDone: "✅ Access code reset; other phones must re-scan",
-        lanDisabledTip: "⚠️ To use a phone: close this window and double-click the \"Start_FieldLab_户外手机版\" launcher (.command on Mac, .bat on Windows).",
+        lanDisabledTip: "To use a phone, click \"📱 Turn on phone access\" above (or use the outdoor launcher).",
+        lanDisabledTipRemote: "Phone access is off; it can only be turned on from the computer.",
+        lanTurnOnBtn: "📱 Turn on phone access",
+        lanTurnOffBtn: "⏹ Turn off phone access",
+        lanStateOn: "Phone access: ON (computer won't idle-sleep)",
+        lanStateOff: "Phone access: OFF",
+        lanSwitching: "Switching...",
+        lanOnDone: "✅ On. Click \"🔳 Show pairing QR code\" and scan it with your phone. If a firewall / network permission prompt appears the first time, click Allow.",
+        lanOffDone: "Phone access is off; only this computer can open FieldLab now.",
+        lanSwitchFailed: "⚠️ Switch failed: {err}",
         lanTokenTip: "🔒 URL includes the access code (long-lived); keep it private. IP: {ip}",
         lanCopied: "✅ Copied mobile URL!",
         lanSelected: "Selected URL — press Cmd+C",
@@ -3971,12 +3993,13 @@
         const res = await fetch("/api/network");
         if (res.ok) {
           const data = await res.json();
+          renderLanToggle(data);
           document.getElementById("lanPairActions").style.display = data.lan_enabled ? "flex" : "none";
           if (data.lan_enabled === false) {
             lastLanIp = "";
             input.value = t("lanDisabled");
             tip.style.color = "var(--muted)";
-            tip.textContent = t("lanDisabledTip");
+            tip.textContent = t(data.can_toggle ? "lanDisabledTip" : "lanDisabledTipRemote");
             return;
           }
           if (data.url) {
@@ -3988,6 +4011,51 @@
         }
       } catch {}
       input.value = `${location.protocol}//${location.host}`;
+    }
+
+    let lanEnabledNow = false;
+
+    function renderLanToggle(data) {
+      const row = document.getElementById("lanToggleRow");
+      if (!row) return;
+      // Only the browser on the computer itself may switch phone access (a phone never sees this button).
+      row.style.display = data && data.can_toggle ? "flex" : "none";
+      lanEnabledNow = !!(data && data.lan_enabled);
+      const btn = document.getElementById("lanToggleBtn");
+      btn.disabled = false;
+      btn.dataset.i18n = lanEnabledNow ? "lanTurnOffBtn" : "lanTurnOnBtn";
+      btn.textContent = t(btn.dataset.i18n);
+      document.getElementById("lanToggleState").textContent = t(lanEnabledNow ? "lanStateOn" : "lanStateOff");
+    }
+
+    async function toggleLanAccess() {
+      const want = !lanEnabledNow;
+      const btn = document.getElementById("lanToggleBtn");
+      const tip = document.getElementById("lanCopyTip");
+      btn.disabled = true;
+      document.getElementById("lanToggleState").textContent = t("lanSwitching");
+      try {
+        const data = await apiPost("/api/lan/set", { enabled: want });
+        if (!data.ok) throw new Error(data.error || "error");
+        // The server re-binds its listener; wait until it answers with the new state.
+        let net = null;
+        for (let i = 0; i < 30; i++) {
+          await new Promise(r => setTimeout(r, 300));
+          try {
+            const r = await fetch("/api/network", { cache: "no-store" });
+            if (r.ok) { net = await r.json(); if (net.lan_enabled === want) break; }
+          } catch {}
+        }
+        await detectLanIp();
+        if (!net || net.lan_enabled !== want) throw new Error(currentLang === "en" ? "port busy, try again" : "端口被占用，请再试一次");
+        tip.style.color = "#22c55e";
+        tip.textContent = t(want ? "lanOnDone" : "lanOffDone");
+      } catch (e) {
+        btn.disabled = false;
+        tip.style.color = "#ef4444";
+        tip.textContent = t("lanSwitchFailed", { err: e.message || String(e) });
+        document.getElementById("lanToggleState").textContent = t(lanEnabledNow ? "lanStateOn" : "lanStateOff");
+      }
     }
 
     async function resetLanToken() {

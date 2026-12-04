@@ -27,19 +27,6 @@ def _setup_logging(verbose: bool = False) -> None:
     )
 
 
-def _keep_windows_awake() -> None:
-    """While serving phones on Windows, stop the PC from sleeping (macOS launcher uses caffeinate)."""
-    if sys.platform != "win32":
-        return
-    try:
-        import ctypes
-
-        es_continuous, es_system_required = 0x80000000, 0x00000001
-        ctypes.windll.kernel32.SetThreadExecutionState(es_continuous | es_system_required)
-    except Exception:  # never block startup over this
-        pass
-
-
 def cmd_run(args: argparse.Namespace) -> int:
     cfg = load_config(args.config)
     if args.mode:
@@ -52,8 +39,6 @@ def cmd_run(args: argparse.Namespace) -> int:
         cfg.pipeline.idle_timeout_sec = args.timeout
     if args.no_align:
         cfg.pipeline.align_frames = False
-    if cfg.web.allow_lan:
-        _keep_windows_awake()
 
     pipeline = StreamingPipeline(cfg)
     simulator = CameraSimulator(cfg.incoming_path)
@@ -113,7 +98,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         print(f"  扫码页     : http://127.0.0.1:{cfg.web.port}/pair")
         print("               （同一 Wi-Fi 下打开，网址自带访问口令，请勿分享给他人）")
     else:
-        print("  手机访问   : 未开启（仅本机可用；需要时用 `python run.py --lan` 启动）")
+        print("  手机访问   : 未开启（需要时在网页 ⚙ 设置里点「开启手机访问」）")
     print(f"  入队目录   : {cfg.incoming_path}")
     print(f"  成片目录   : {cfg.output_path}")
     print("  按 Ctrl+C 安全退出。")
