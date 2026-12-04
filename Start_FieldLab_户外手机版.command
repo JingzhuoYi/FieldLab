@@ -20,15 +20,28 @@ pause_and_exit() {
 }
 
 # 1. 已经在运行？
-if NET_JSON="$(curl -s --max-time 1 "http://127.0.0.1:$PORT/api/network" 2>/dev/null)" && [ -n "$NET_JSON" ]; then
-  if echo "$NET_JSON" | grep -q '"lan_enabled": true'; then
+if NET_JSON="$(curl -s --noproxy '*' --max-time 2 "http://127.0.0.1:$PORT/api/network" 2>/dev/null)" && [ -n "$NET_JSON" ]; then
+  if echo "$NET_JSON" | grep -Eq '"lan_enabled": *true'; then
     echo "✅ FieldLab 已在运行，正在打开扫码页..."
     open "$PAIR_URL"
     exit 0
   fi
-  echo "⚠️ FieldLab 正以「仅本机」模式运行，手机连不上。"
-  echo "   请先关掉另一个 FieldLab 终端窗口（或在其中按 Ctrl+C），再重新双击本启动器。"
-  pause_and_exit 1
+  if ! echo "$NET_JSON" | grep -q 'lan_enabled'; then
+    echo "⚠️ $PORT 端口被别的程序占用了，FieldLab 无法启动。"
+    echo "   请关掉其他 FieldLab 终端窗口；仍不行就重启电脑后再双击本启动器。"
+    pause_and_exit 1
+  fi
+  # 之前用 Start_FieldLab.command 打开的「仅本机」版本还开着：自动关掉它，改用手机模式启动
+  echo "🔄 检测到 FieldLab 正以「仅本机」模式运行，正在自动关闭它并改用手机模式启动..."
+  for pid in $(lsof -ti "tcp:$PORT" -sTCP:LISTEN 2>/dev/null); do
+    kill "$pid" 2>/dev/null || true
+  done
+  sleep 2
+  if curl -s --noproxy '*' --max-time 1 "http://127.0.0.1:$PORT/api/network" >/dev/null 2>&1; then
+    echo "⚠️ 没能自动关闭「仅本机」版本，手机连不上。"
+    echo "   请关掉其他 FieldLab 终端窗口（或在其中按 Ctrl+C），再重新双击本启动器。"
+    pause_and_exit 1
+  fi
 fi
 
 # 2. Python 环境

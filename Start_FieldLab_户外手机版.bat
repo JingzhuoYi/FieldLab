@@ -9,17 +9,33 @@ echo   FieldLab  户外手机版 (Windows)
 echo ==================================================
 
 :: 已经在运行？
-curl -s --max-time 1 "http://127.0.0.1:8765/api/network" > "%TEMP%\fieldlab_net.json" 2>nul
+curl -s --noproxy "*" --max-time 2 "http://127.0.0.1:8765/api/network" > "%TEMP%\fieldlab_net.json" 2>nul
 if errorlevel 1 goto :not_running
-findstr /c:"\"lan_enabled\": true" "%TEMP%\fieldlab_net.json" >nul
+findstr /c:"lan_enabled" "%TEMP%\fieldlab_net.json" >nul
+if errorlevel 1 goto :port_busy
+findstr /r /c:"lan_enabled.: *true" "%TEMP%\fieldlab_net.json" >nul
 if errorlevel 1 goto :running_local
 echo [提示] FieldLab 已在运行，正在打开扫码页...
 start "" "%PAIR_URL%"
 exit /b 0
 
 :running_local
-echo [注意] FieldLab 正以「仅本机」模式运行，手机连不上。
-echo        请先关掉另一个 FieldLab 窗口（或在其中按 Ctrl+C），再重新双击本文件。
+:: 之前用 Start_FieldLab.bat 打开的「仅本机」版本还开着：自动关掉它，改用手机模式启动
+echo [提示] 检测到 FieldLab 正以「仅本机」模式运行，正在自动关闭它并改用手机模式启动...
+for /f "tokens=2,5" %%a in ('netstat -ano -p tcp ^| findstr /c:":8765"') do (
+  echo %%a| findstr /e /c:":8765" >nul && if not "%%b"=="0" taskkill /PID %%b /F >nul 2>nul
+)
+timeout /t 2 /nobreak >nul
+curl -s --noproxy "*" --max-time 1 "http://127.0.0.1:8765/api/network" >nul 2>nul
+if errorlevel 1 goto :not_running
+echo [注意] 没能自动关闭「仅本机」版本，手机连不上。
+echo        请关掉其他所有 FieldLab 黑色窗口，再重新双击本文件。
+pause
+exit /b 1
+
+:port_busy
+echo [注意] 8765 端口被别的程序占用了，FieldLab 无法启动。
+echo        请关掉其他所有 FieldLab 黑色窗口；仍不行就重启电脑后再双击本文件。
 pause
 exit /b 1
 
