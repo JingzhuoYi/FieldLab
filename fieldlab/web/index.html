@@ -11,7 +11,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="FieldLab" />
-  <title>FieldLab · 荒野暗房</title>
+  <title>FieldLab</title>
   <style>
     :root {
       --bg: #0A090C;
@@ -1245,11 +1245,11 @@
   <div id="appRoot" class="container">
     <header>
       <div class="brand">
-        <h1 id="brandTitle" data-i18n="brandTitle">FieldLab · 荒野暗房</h1>
+        <h1 id="brandTitle" data-i18n="brandTitle">FieldLab</h1>
       </div>
       <div class="pill">
         <span id="connDot" class="dot"></span>
-        <span id="connText" data-i18n="connecting">正在连接...</span>
+        <span id="connText" data-i18n="connecting">等待相机连接</span>
       </div>
     </header>
 
@@ -1928,10 +1928,10 @@
     ================================================================ */
     const I18N = {
       zh: {
-        pageTitle: "FieldLab · 荒野暗房",
-        brandTitle: "FieldLab · 荒野暗房",
+        pageTitle: "FieldLab",
+        brandTitle: "FieldLab",
         brandSub: "边拍 · 边存卡 · 边对齐预处理 · 自动输出 16-bit 无损 TIFF + 直出 JPEG",
-        connecting: "正在连接...",
+        connecting: "等待相机连接",
         ready: "就绪",
         disconnected: "与本地服务断开",
         autopilotActive: "AutoPilot 控制中: {task}",
@@ -2192,10 +2192,10 @@
         }
       },
       en: {
-        pageTitle: "FieldLab · Sony Landscape Darkroom",
-        brandTitle: "FieldLab · Sony Landscape Darkroom",
+        pageTitle: "FieldLab",
+        brandTitle: "FieldLab",
         brandSub: "Shoot · Save to SD · Align & Stack On-the-Fly · Export 16-bit TIFF + Ready JPEG",
-        connecting: "Connecting...",
+        connecting: "Waiting for camera connection",
         ready: "Ready",
         disconnected: "Disconnected from local server",
         autopilotActive: "AutoPilot Running: {task}",
@@ -4791,9 +4791,8 @@
       const raw = (s && s.camera_model) ? String(s.camera_model) : "";
       if (currentLang !== "en") return raw;
       if (raw.startsWith("文件夹监听")) return raw.replace("文件夹监听", "Folder Watcher");
-      if (raw.includes("未检测到相机")) return "No camera detected (connect Sony via USB-C)";
+      if (raw === "等待相机连接") return "Waiting for camera connection";
       if (raw.includes("未安装")) return "gphoto2 not installed";
-      if (raw.includes("正在连接")) return "Connecting camera...";
       return raw;
     }
 

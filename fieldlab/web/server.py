@@ -194,7 +194,7 @@ class FieldLabWebServer:
     def manifest(self, with_token: bool) -> dict:
         start = f"/?token={self.access_token}" if (with_token and self.access_token) else "/"
         return {
-            "name": "FieldLab 荒野暗房",
+            "name": "FieldLab",
             "short_name": "FieldLab",
             "start_url": start,
             "scope": "/",

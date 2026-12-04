@@ -1,4 +1,4 @@
-# FieldLab · 荒野暗房
+# FieldLab
 
 > **面向索尼微单的实时计算摄影 Web 暗房** — 边拍 · 边存卡 · 边对齐预处理 · 自动输出 **16-bit 无损 TIFF**（供 Lightroom / Capture One 精修）+ **直出 JPEG**（手机立即可发）。
 

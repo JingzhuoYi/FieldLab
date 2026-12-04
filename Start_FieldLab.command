@@ -11,7 +11,7 @@ export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 URL="http://localhost:8765"
 
 echo "=================================================="
-echo "  FieldLab · 荒野暗房  一键启动器 (macOS)"
+echo "  FieldLab  一键启动器 (macOS)"
 echo "=================================================="
 
 # 1. 如果服务已经在运行，直接打开浏览器即可

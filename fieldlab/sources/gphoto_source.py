@@ -17,6 +17,8 @@ from .base import FrameCallback, FrameSource
 logger = logging.getLogger(__name__)
 
 SAVING_RE = re.compile(r"Saving file as (.+)$")
+# Shown until a camera is actually connected; afterwards the detected model name is shown verbatim.
+WAITING_LABEL = "等待相机连接"
 
 
 class GPhoto2Source(FrameSource):
@@ -58,7 +60,7 @@ class GPhoto2Source(FrameSource):
         self._thread: Optional[threading.Thread] = None
         self._proc: Optional[subprocess.Popen] = None
         self._connected: bool = False
-        self._camera_model: str = "未检测到相机 (请用 USB-C 连接 A7M3)"
+        self._camera_model: str = WAITING_LABEL
         self._last_error: Optional[str] = None
 
     def _terminate_proc(self) -> None:
@@ -179,7 +181,7 @@ class GPhoto2Source(FrameSource):
             if not model:
                 self._connected = False
                 self._was_disconnected = True
-                self._camera_model = "等待相机连接 (Sony A7M3 PC Remote)"
+                self._camera_model = WAITING_LABEL
                 consecutive_failures = 0
                 self._usb_idle_event.set()
                 self._stop_event.wait(2.5)
@@ -188,7 +190,7 @@ class GPhoto2Source(FrameSource):
             # Kill macOS ptpcamerad AGAIN immediately before launching gphoto2 so launchd
             # cannot steal USB interface 0 in the window after --auto-detect.
             self._release_os_usb_lock()
-            self._camera_model = f"正在连接 {model}..."
+            self._camera_model = WAITING_LABEL
 
             filename_pattern = str(self.download_dir / "a7m3_%Y%m%d_%H%M%S_%n.%C")
             cmd = [
@@ -248,7 +250,7 @@ class GPhoto2Source(FrameSource):
                     elif "Could not claim the USB device" in line or "Error (-53" in line:
                         saw_usb_claim_error = True
                         self._connected = False
-                        self._camera_model = f"{model} (USB被占用，正在自动释放...)"
+                        self._camera_model = WAITING_LABEL
                         self._last_error = (
                             "USB 接口被 macOS (ptpcamerad) 或其他软件占用 (-53)，正在尝试自动释放。"
                             "若持续失败，请退出「照片/图像捕捉/Lightroom」并开关一次相机电源。"
@@ -265,6 +267,7 @@ class GPhoto2Source(FrameSource):
                     consecutive_failures = 0
                 elif rc != 0 or not claimed_ok:
                     self._connected = False
+                    self._camera_model = WAITING_LABEL
                     consecutive_failures += 1
                 else:
                     # Clean 3600s cycle completed; immediately re-arm without dropping status long
@@ -273,6 +276,7 @@ class GPhoto2Source(FrameSource):
             except Exception as exc:
                 if not self._pause_event.is_set():
                     self._connected = False
+                    self._camera_model = WAITING_LABEL
                     consecutive_failures += 1
                     self._last_error = str(exc)
                     logger.warning("gphoto2 session interrupted: %s", exc)
