@@ -1091,6 +1091,29 @@
       font-size: 11.5px;
       min-width: 0;
     }
+    /* Smooth mode (for slow GPUs): no backdrop blur anywhere; drawers get a solid background instead */
+    html.lite-fx #helpDrawer,
+    html.lite-fx #settingsDrawer,
+    html.lite-fx .drawer-wave-layer,
+    html.lite-fx #projComparePanel {
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      background: var(--card);
+    }
+    html.lite-fx .thumb-check,
+    html.lite-fx .thumb-act-btn,
+    html.lite-fx #projCompareBackdrop,
+    html.lite-fx #thumbLightboxBackdrop {
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+    .lite-mode-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .lite-mode-status { font-size: 11px; color: var(--muted); margin-top: 6px; }
     .export-layout-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -1109,6 +1132,11 @@
       word-break: break-all;
       line-height: 1.45;
     }
+    .export-path-preview .ep-label { font-family: inherit; color: var(--muted); margin-bottom: 2px; }
+    .export-path-preview .ep-dir { color: var(--text); }
+    .export-path-preview .ep-leaf { font-weight: 700; }
+    /* Tree rows keep their spacing so the branch lines stay aligned under the folder icon */
+    .export-path-preview .ep-tree { white-space: pre; padding-left: 0.55em; width: max-content; max-width: 100%; }
 
     /* Lightbox Zoom Preview & EXIF Info Modal */
     #thumbLightboxBackdrop {
@@ -1852,6 +1880,17 @@
     </div>
 
     <div class="help-card">
+      <h4 data-i18n="setLiteTitle">⚡ 流畅模式</h4>
+      <div style="font-size:11px;color:var(--muted);" data-i18n="setLiteDesc">关闭毛玻璃模糊特效，让切换主题更流畅。选「自动」时，如果切换主题出现卡顿，会自动开启。</div>
+      <div class="lite-mode-grid">
+        <button id="liteModeAuto" class="set-theme-btn active" onclick="setLiteMode('auto', event)" data-i18n="liteModeAuto">自动</button>
+        <button id="liteModeOn" class="set-theme-btn" onclick="setLiteMode('on', event)" data-i18n="liteModeOn">开启</button>
+        <button id="liteModeOff" class="set-theme-btn" onclick="setLiteMode('off', event)" data-i18n="liteModeOff">关闭</button>
+      </div>
+      <div id="liteModeStatus" class="lite-mode-status"></div>
+    </div>
+
+    <div class="help-card">
       <h4 id="setExportTitle" data-i18n="setExportTitle">📂 成片导出目录设置</h4>
       <div style="font-size:11px;color:var(--muted);" data-i18n="setExportDesc">
         成片会永久保存在下方本地磁盘目录（网页端不会过期），可选择目标目录并按需新建子文件夹：
@@ -2068,8 +2107,9 @@
         exportApplyBtn: "💾 应用导出目录",
         exportSavedOk: "✅ 导出目录已生效",
         exportNeedBase: "⚠️ 请先输入或选择导出根目录",
-        exportPreviewTogether: "输出路径：{dir}\n└─ 成片.jpg & 成片.tiff（同目录）",
-        exportPreviewSplit: "输出路径：{dir}\n├─ JPEG/成片.jpg\n└─ TIFF/成片.tiff",
+        exportPreviewLabel: "输出路径",
+        exportPreviewFile: "成片",
+        exportPreviewNotSet: "（未设置）",
         lbZoomBtn: "🔍 100% 放大",
         lbFitBtn: "⊡ 适应窗口",
         lbInfoBtn: "ⓘ 照片信息",
@@ -2166,6 +2206,15 @@
         closeBtn: "关闭 ✕",
         setLang: "🌐 界面语言",
         setTheme: "🎨 主题换肤",
+        setLiteTitle: "⚡ 流畅模式",
+        setLiteDesc: "关闭毛玻璃模糊特效，让切换主题更流畅。选「自动」时，如果切换主题出现卡顿，会自动开启。",
+        liteModeAuto: "自动",
+        liteModeOn: "开启",
+        liteModeOff: "关闭",
+        liteStatusAutoOn: "当前：已自动开启（切换主题时检测到卡顿）",
+        liteStatusAutoOff: "当前：完整效果（未检测到卡顿）",
+        liteStatusOn: "当前：已开启",
+        liteStatusOff: "当前：已关闭，始终使用完整效果",
         skinCrimsonNoir: "暗夜绯红",
         skinNeonMagenta: "霓虹玫影",
         skinMintSunset: "薄荷落日",
@@ -2341,8 +2390,9 @@
         exportApplyBtn: "💾 Apply Export Folder",
         exportSavedOk: "✅ Export folder updated",
         exportNeedBase: "⚠️ Please enter or browse a base export folder",
-        exportPreviewTogether: "Output: {dir}\n└─ stack.jpg & stack.tiff (same folder)",
-        exportPreviewSplit: "Output: {dir}\n├─ JPEG/stack.jpg\n└─ TIFF/stack.tiff",
+        exportPreviewLabel: "Output folder",
+        exportPreviewFile: "stack",
+        exportPreviewNotSet: "(not set)",
         lbZoomBtn: "🔍 100% Zoom",
         lbFitBtn: "⊡ Fit Window",
         lbInfoBtn: "ⓘ Photo Info",
@@ -2439,6 +2489,15 @@
         closeBtn: "Close ✕",
         setLang: "🌐 Language",
         setTheme: "🎨 Theme Skins",
+        setLiteTitle: "⚡ Smooth Mode",
+        setLiteDesc: "Turns off frosted-glass blur for smoother theme switching. In Auto, it turns on by itself if theme switching stutters.",
+        liteModeAuto: "Auto",
+        liteModeOn: "On",
+        liteModeOff: "Off",
+        liteStatusAutoOn: "Now: on automatically (stutter detected while switching themes)",
+        liteStatusAutoOff: "Now: full effects (no stutter detected)",
+        liteStatusOn: "Now: on",
+        liteStatusOff: "Now: off, always full effects",
         skinCrimsonNoir: "Crimson Noir",
         skinNeonMagenta: "Neon Magenta",
         skinMintSunset: "Mint Sunset",
@@ -3708,6 +3767,71 @@
       document.querySelectorAll("[data-skin]").forEach(b => b.classList.toggle("active", b.dataset.skin === safeName));
     }
 
+    /* Smooth mode: "auto" (default) turns on after 2 theme waves in a row run below ~24 fps */
+    let liteModePref = ["auto", "on", "off"].includes(localStorage.getItem("ps_lite")) ? localStorage.getItem("ps_lite") : "auto";
+
+    function isLiteActive() {
+      return liteModePref === "on" || (liteModePref === "auto" && localStorage.getItem("ps_lite_detected") === "1");
+    }
+
+    function updateLiteModeUI() {
+      [["auto", "liteModeAuto"], ["on", "liteModeOn"], ["off", "liteModeOff"]].forEach(([mode, id]) => {
+        const b = document.getElementById(id);
+        if (b) b.classList.toggle("active", liteModePref === mode);
+      });
+      const st = document.getElementById("liteModeStatus");
+      if (st) {
+        st.textContent = liteModePref === "on" ? t("liteStatusOn")
+          : liteModePref === "off" ? t("liteStatusOff")
+          : isLiteActive() ? t("liteStatusAutoOn") : t("liteStatusAutoOff");
+      }
+    }
+
+    function applyLiteMode() {
+      document.documentElement.classList.toggle("lite-fx", isLiteActive());
+      updateLiteModeUI();
+    }
+
+    function setLiteMode(mode, ev) {
+      if (ev && ev.stopPropagation) ev.stopPropagation();
+      liteModePref = ["auto", "on", "off"].includes(mode) ? mode : "auto";
+      localStorage.setItem("ps_lite", liteModePref);
+      if (liteModePref === "auto") {
+        // Picking Auto again starts a fresh check on this device
+        localStorage.removeItem("ps_lite_detected");
+        localStorage.setItem("ps_lite_slow", "0");
+      }
+      applyLiteMode();
+    }
+
+    function startWaveFpsProbe() {
+      if (liteModePref !== "auto" || isLiteActive()) return null;
+      const probe = { frames: 0, hidden: document.hidden, running: true };
+      const tick = () => {
+        if (!probe.running) return;
+        probe.frames++;
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+      return probe;
+    }
+
+    function finishWaveFpsProbe(probe, durationMs) {
+      if (!probe) return;
+      probe.running = false;
+      // Background tabs pause frames: not a sign of a slow device
+      if (probe.hidden || document.hidden || probe.frames < 3) return;
+      const fps = probe.frames * 1000 / durationMs;
+      let slow = parseInt(localStorage.getItem("ps_lite_slow") || "0", 10) || 0;
+      if (fps < 24) slow++;
+      else if (fps >= 40) slow = 0;
+      localStorage.setItem("ps_lite_slow", String(slow));
+      if (slow >= 2 && liteModePref === "auto" && !isLiteActive()) {
+        localStorage.setItem("ps_lite_detected", "1");
+        applyLiteMode();
+      }
+    }
+
     let themeWaveSeq = 0;
     let lastAppliedWaveId = 0;
     const activeDrawerTop = {};
@@ -3881,7 +4005,10 @@
 
       const waveSlots = new Set(drawerClones.map(dc => dc.el.dataset.waveSlot));
 
+      const fpsProbe = startWaveFpsProbe();
+
       anim.onfinish = () => {
+        finishWaveFpsProbe(fpsProbe, durationMs);
         // This wave is now fully expanded, so every older wave layer underneath it is hidden: drop them.
         Array.from(mainStack.children).forEach(el => {
           if (Number(el.dataset.wave) < waveId) el.remove();
@@ -4014,10 +4141,40 @@
       if (!preview) return;
       const cleanBase = base.trim().replace(/[\\/]+$/, "");
       const cleanSub = sub.trim().replace(/[\\/:*?"<>|]+/g, "_");
-      const fullDir = cleanBase ? (cleanSub ? `${cleanBase}/${cleanSub}` : cleanBase) : "(未设置)";
-      preview.textContent = currentExportLayout === "split"
-        ? t("exportPreviewSplit", { dir: fullDir })
-        : t("exportPreviewTogether", { dir: fullDir });
+      const fullDir = cleanBase ? (cleanSub ? `${cleanBase}/${cleanSub}` : cleanBase) : "";
+      // Split into parent path + last folder, so the file branches hang right under that folder
+      const cut = Math.max(fullDir.lastIndexOf("/"), fullDir.lastIndexOf("\\"));
+      const parentPath = cut > 0 ? fullDir.slice(0, cut + 1) : "";
+      const leafName = fullDir ? fullDir.slice(cut + 1) || fullDir : t("exportPreviewNotSet");
+      const name = t("exportPreviewFile");
+      const rows = currentExportLayout === "split"
+        ? ["├─ 📁 JPEG", `│  └─ ${name}.jpg`, "└─ 📁 TIFF", `   └─ ${name}.tiff`]
+        : [`├─ ${name}.jpg`, `└─ ${name}.tiff`];
+      const label = document.createElement("div");
+      label.className = "ep-label";
+      label.textContent = t("exportPreviewLabel");
+      // One continuous path; the last folder is bold so it is clear where the files land
+      const dir = document.createElement("div");
+      dir.className = "ep-dir";
+      const parent = document.createElement("span");
+      parent.className = "ep-parent";
+      parent.textContent = parentPath;
+      const leaf = document.createElement("span");
+      leaf.className = "ep-leaf";
+      leaf.textContent = leafName;
+      dir.append("📁 ", parent, leaf);
+      const tree = document.createElement("div");
+      tree.className = "ep-tree";
+      tree.textContent = rows.join("\n");
+      preview.replaceChildren(label, dir, tree);
+      // Hang the branches right under the last folder name (kept inside the box if the name sits far right)
+      const dirRect = dir.getBoundingClientRect();
+      if (dirRect.width > 0) {
+        const leafLeft = leaf.getBoundingClientRect().left - dirRect.left;
+        tree.style.paddingLeft = "0px";
+        const room = dir.clientWidth - tree.offsetWidth;
+        tree.style.paddingLeft = Math.max(0, Math.min(leafLeft, room)) + "px";
+      }
     }
 
     async function pickExportBaseDir() {
@@ -4173,6 +4330,7 @@
       document.querySelectorAll("[data-i18n-title]").forEach(el => {
         el.setAttribute("title", t(el.dataset.i18nTitle));
       });
+      updateLiteModeUI();
 
       // Refresh dynamic sections immediately
       initGearSelectors(true);
@@ -5154,6 +5312,7 @@
 
     // Boot
     applyThemeImmediate(currentThemeName);
+    applyLiteMode();
     setLanguage(currentLang);
     pollStatus();
     setInterval(pollStatus, 800);
