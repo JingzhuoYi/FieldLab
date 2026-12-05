@@ -2223,6 +2223,7 @@
         liteStatusAutoOff: "当前：完整效果（未检测到卡顿）",
         liteStatusOn: "当前：已开启",
         liteStatusOff: "当前：已关闭，始终使用完整效果",
+        liteStatusLast: "上次切换约 {fps} 帧/秒，卡顿 {hitches} 次",
         skinCrimsonNoir: "暗夜绯红",
         skinNeonMagenta: "霓虹玫影",
         skinMintSunset: "薄荷落日",
@@ -2506,6 +2507,7 @@
         liteStatusAutoOff: "Now: full effects (no stutter detected)",
         liteStatusOn: "Now: on",
         liteStatusOff: "Now: off, always full effects",
+        liteStatusLast: "last switch ~{fps} fps, {hitches} hitches",
         skinCrimsonNoir: "Crimson Noir",
         skinNeonMagenta: "Neon Magenta",
         skinMintSunset: "Mint Sunset",
@@ -3804,6 +3806,12 @@
         st.textContent = liteModePref === "on" ? t("liteStatusOn")
           : liteModePref === "off" ? t("liteStatusOff")
           : isLiteActive() ? t("liteStatusAutoOn") : t("liteStatusAutoOff");
+        if (liteModePref === "auto") {
+          try {
+            const last = JSON.parse(localStorage.getItem("ps_lite_last") || "null");
+            if (last) st.textContent += " · " + t("liteStatusLast", { fps: last.fps, hitches: last.hitches });
+          } catch {}
+        }
       }
     }
 
@@ -3819,17 +3827,21 @@
       if (liteModePref === "auto") {
         // Picking Auto again starts a fresh check on this device
         localStorage.removeItem("ps_lite_detected");
+        localStorage.removeItem("ps_lite_last");
         localStorage.setItem("ps_lite_slow", "0");
       }
       applyLiteMode();
+      detectSoftwareGpu();
     }
 
+    // Measures the theme wave: average frame rate AND hitches (frames that took > 50 ms).
+    // On weak GPUs the average can look fine while the picture visibly stutters, so hitches count too.
     function startWaveFpsProbe() {
       if (liteModePref !== "auto" || isLiteActive()) return null;
-      const probe = { frames: 0, hidden: document.hidden, running: true };
-      const tick = () => {
+      const probe = { stamps: [], hidden: document.hidden, running: true };
+      const tick = (ts) => {
         if (!probe.running) return;
-        probe.frames++;
+        probe.stamps.push(ts);
         requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
@@ -3840,16 +3852,44 @@
       if (!probe) return;
       probe.running = false;
       // Background tabs pause frames: not a sign of a slow device
-      if (probe.hidden || document.hidden || probe.frames < 3) return;
-      const fps = probe.frames * 1000 / durationMs;
+      if (probe.hidden || document.hidden || probe.stamps.length < 3) return;
+      const st = probe.stamps;
+      const span = st[st.length - 1] - st[0];
+      const fps = span > 0 ? (st.length - 1) * 1000 / span : 0;
+      let hitches = 0;
+      // Skip the first two frames: the wave's one-off setup lands there on every machine
+      for (let i = 3; i < st.length; i++) if (st[i] - st[i - 1] > 50) hitches++;
+      localStorage.setItem("ps_lite_last", JSON.stringify({ fps: Math.round(fps), hitches }));
+      const slowNow = fps < 30 || hitches >= 3;
       let slow = parseInt(localStorage.getItem("ps_lite_slow") || "0", 10) || 0;
-      if (fps < 24) slow++;
-      else if (fps >= 40) slow = 0;
+      slow = slowNow ? slow + 1 : 0;
       localStorage.setItem("ps_lite_slow", String(slow));
-      if (slow >= 2 && liteModePref === "auto" && !isLiteActive()) {
+      // Clearly slow once, or a little slow twice in a row
+      if ((fps < 20 || hitches >= 5 || slow >= 2) && liteModePref === "auto" && !isLiteActive()) {
         localStorage.setItem("ps_lite_detected", "1");
         applyLiteMode();
+      } else {
+        updateLiteModeUI();
       }
+    }
+
+    // Software rendering (no usable graphics card driver) is always slow: switch on right away in Auto
+    function detectSoftwareGpu() {
+      if (liteModePref !== "auto" || isLiteActive()) return;
+      try {
+        const c = document.createElement("canvas");
+        const gl = c.getContext("webgl") || c.getContext("experimental-webgl");
+        if (!gl) return;
+        const ext = gl.getExtension("WEBGL_debug_renderer_info");
+        const renderer = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER) || "");
+        localStorage.setItem("ps_lite_gpu", renderer.slice(0, 120));
+        const lose = gl.getExtension("WEBGL_lose_context");
+        if (lose) lose.loseContext();
+        if (/swiftshader|basic render|llvmpipe|software|softpipe/i.test(renderer)) {
+          localStorage.setItem("ps_lite_detected", "1");
+          applyLiteMode();
+        }
+      } catch {}
     }
 
     let themeWaveSeq = 0;
@@ -5343,6 +5383,7 @@
     // Boot
     applyThemeImmediate(currentThemeName);
     applyLiteMode();
+    detectSoftwareGpu();
     setLanguage(currentLang);
     pollStatus();
     setInterval(pollStatus, 800);
