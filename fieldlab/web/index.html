@@ -1107,6 +1107,12 @@
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
     }
+    /* Smooth mode theme switch: the browser snapshots old/new page as images; we only reveal the new one */
+    html.lite-fx::view-transition-old(root),
+    html.lite-fx::view-transition-new(root) {
+      animation: none;
+      mix-blend-mode: normal;
+    }
     .lite-mode-grid {
       display: grid;
       grid-template-columns: 1fr 1fr 1fr;
@@ -3897,6 +3903,27 @@
       origScrollers.forEach((el, i) => {
         if (el.scrollTop || el.scrollLeft) scrollOffsets.push({ i, top: el.scrollTop, left: el.scrollLeft });
       });
+
+      // Smooth mode: same circular reveal, but done on two page snapshots instead of live page copies.
+      // Much lighter for weak GPUs (nothing is re-drawn while the circle grows).
+      if (isLiteActive() && typeof document.startViewTransition === "function" && !mainStack.children.length) {
+        const root = document.documentElement;
+        root.classList.add("no-theme-trans");
+        const vt = document.startViewTransition(() => applyThemeImmediate(safeName));
+        vt.ready.then(() => {
+          root.animate(
+            { clipPath: [
+              `circle(0px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`,
+              `circle(${endRadius}px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`
+            ] },
+            { duration: durationMs, easing: ease, pseudoElement: "::view-transition-new(root)" }
+          );
+        }).catch(() => {});
+        vt.finished.finally(() => {
+          requestAnimationFrame(() => root.classList.remove("no-theme-trans"));
+        });
+        return;
+      }
 
       const waveId = ++themeWaveSeq;
 
