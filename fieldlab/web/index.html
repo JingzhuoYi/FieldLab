@@ -91,6 +91,8 @@
       background: var(--bg);
       color: var(--text);
       will-change: clip-path;
+      /* Perf: the clone is a full-viewport overlay; isolate its layout & paint from the page */
+      contain: strict;
     }
     .theme-wave-layer .theme-wave-scroll {
       width: 100%;
@@ -110,6 +112,7 @@
       line-height: 1.6;
       box-sizing: border-box;
       will-change: clip-path;
+      contain: layout paint style;
     }
     .fab-wave-layer {
       position: fixed;
@@ -693,6 +696,10 @@
       backdrop-filter: blur(4px);
     }
     .thumb-card.selected .thumb-check { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+    /* Perf: every backdrop-filter badge is its own GPU layer. Cards scrolled out of view are not
+       visible, so drop their blur (re-enabled before they scroll back in) to keep the layer count low. */
+    .thumb-card.thumb-offscreen .thumb-check,
+    .thumb-card.thumb-offscreen .thumb-act-btn { backdrop-filter: none; -webkit-backdrop-filter: none; }
     .thumb-ext {
       position: absolute; top: 6px; right: 6px; font-size: 9.5px; font-weight: 700;
       padding: 1px 5px; border-radius: 5px; background: rgba(10, 10, 14, 0.72); color: #e4e4e7;
@@ -2870,7 +2877,20 @@
           </div>
         `;
       }).join("");
+      observeThumbCardsVisibility(grid);
       updateImportSelectionUI();
+    }
+
+    // Perf: mark cards scrolled out of the thumb grid's visible area so their badge blur is skipped.
+    let thumbVisObserver = null;
+    function observeThumbCardsVisibility(grid) {
+      if (!("IntersectionObserver" in window)) return;
+      if (thumbVisObserver) thumbVisObserver.disconnect();
+      // Root = the grid's own scroll box; the margin lets the blur come back just before a card scrolls in
+      thumbVisObserver = new IntersectionObserver(entries => {
+        entries.forEach(e => e.target.classList.toggle("thumb-offscreen", !e.isIntersecting));
+      }, { root: grid, rootMargin: "160px 0px" });
+      grid.querySelectorAll(".thumb-card").forEach(card => thumbVisObserver.observe(card));
     }
 
     /* Lightbox Zoom Preview & EXIF Info */
@@ -3691,6 +3711,8 @@
     let themeWaveSeq = 0;
     let lastAppliedWaveId = 0;
     const activeDrawerTop = {};
+    // Scrollable areas inside #appRoot whose scroll offset must be copied onto the clone
+    const WAVE_SCROLL_SYNC_SELECTOR = ".thumb-grid, .log-list";
 
     function applyThemeWithWave(name, triggerEl) {
       const safeName = THEMES[name] ? name : "c01_crimson_noir";
@@ -3703,6 +3725,7 @@
         return;
       }
 
+      // ---- READ phase: take every measurement before touching the DOM (avoids repeated forced layouts) ----
       const cs = getComputedStyle(document.documentElement);
       const durationSec = parseFloat(cs.getPropertyValue("--theme-wave-duration")) || 1.30;
       const durationMs = Math.round(durationSec * 1000);
@@ -3724,21 +3747,53 @@
         Math.max(cx, window.innerWidth - cx),
         Math.max(cy, window.innerHeight - cy)
       )) + 20;
+      const viewW = document.documentElement.clientWidth;
+      const scrollY = window.scrollY;
+
+      const drawerInfos = [];
+      const fabInfos = [];
+      if (drawerStack) {
+        ["settingsDrawer", "helpDrawer"].forEach(dId => {
+          const orig = document.getElementById(dId);
+          if (!orig || !orig.classList.contains("open")) return;
+          const dr = orig.getBoundingClientRect();
+          if (dr.width <= 0 || dr.height <= 0) return;
+          drawerInfos.push({ dId, orig, dr, scrollTop: orig.scrollTop });
+        });
+        ["helpToggleBtn", "settingsToggleBtn"].forEach(bId => {
+          const btn = document.getElementById(bId);
+          if (!btn) return;
+          const br = btn.getBoundingClientRect();
+          if (br.width <= 0 || br.height <= 0) return;
+          fabInfos.push({ bId, btn, br });
+        });
+      }
+      const origScrollers = appRoot.querySelectorAll(WAVE_SCROLL_SYNC_SELECTOR);
+      const scrollOffsets = [];
+      origScrollers.forEach((el, i) => {
+        if (el.scrollTop || el.scrollLeft) scrollOffsets.push({ i, top: el.scrollTop, left: el.scrollLeft });
+      });
 
       const waveId = ++themeWaveSeq;
 
+      // ---- WRITE phase ----
       // === LAYER 1: Main Page (#appRoot) Wave ===
       const mainLayer = document.createElement("div");
       mainLayer.className = "theme-wave-layer";
       mainLayer.style.zIndex = String(waveId);
-      mainLayer.style.width = document.documentElement.clientWidth + "px";
+      mainLayer.dataset.wave = String(waveId);
+      mainLayer.style.width = viewW + "px";
 
       const scrollWrap = document.createElement("div");
       scrollWrap.className = "theme-wave-scroll";
-      scrollWrap.style.transform = `translateY(${-window.scrollY}px)`;
+      scrollWrap.style.transform = `translateY(${-scrollY}px)`;
 
       const appClone = appRoot.cloneNode(true);
       appClone.removeAttribute("id");
+      // Match scrollers before pruning so indexes line up with the original
+      const cloneScrollers = scrollOffsets.length ? appClone.querySelectorAll(WAVE_SCROLL_SYNC_SELECTOR) : null;
+      // Hidden (display:none) tab panels are invisible in the clone too: drop them to cut clone size
+      appClone.querySelectorAll(".tab-panel:not(.active):not(.sliding)").forEach(n => n.remove());
       appClone.querySelectorAll("[id]").forEach(n => n.removeAttribute("id"));
       scrollWrap.appendChild(appClone);
       mainLayer.appendChild(scrollWrap);
@@ -3746,58 +3801,58 @@
 
       // === LAYER 2 & 3: Synchronized Drawers + Floating FABs ===
       const drawerClones = [];
-      const maskedPrevDrawers = [];
-      if (drawerStack) {
-        ["settingsDrawer", "helpDrawer"].forEach(dId => {
-          const orig = document.getElementById(dId);
-          if (!orig || !orig.classList.contains("open")) return;
-          const dr = orig.getBoundingClientRect();
-          if (dr.width <= 0 || dr.height <= 0) return;
-          const dClone = orig.cloneNode(true);
-          dClone.removeAttribute("id");
-          dClone.className = "drawer-wave-layer";
-          dClone.querySelectorAll("[id]").forEach(n => n.removeAttribute("id"));
-          dClone.style.left = `${dr.left}px`;
-          dClone.style.top = `${dr.top}px`;
-          dClone.style.width = `${dr.width}px`;
-          dClone.style.height = `${dr.height}px`;
-          dClone.style.zIndex = String(waveId);
-          setThemeVarsOnElement(dClone, targetTheme);
-          drawerStack.appendChild(dClone);
-          dClone.scrollTop = orig.scrollTop;
-          const rx = cx - dr.left;
-          const ry = cy - dr.top;
+      const maskAnimTargets = [];
+      drawerInfos.forEach(({ dId, orig, dr, scrollTop }) => {
+        const dClone = orig.cloneNode(true);
+        dClone.removeAttribute("id");
+        dClone.className = "drawer-wave-layer";
+        dClone.querySelectorAll("[id]").forEach(n => n.removeAttribute("id"));
+        dClone.style.left = `${dr.left}px`;
+        dClone.style.top = `${dr.top}px`;
+        dClone.style.width = `${dr.width}px`;
+        dClone.style.height = `${dr.height}px`;
+        dClone.style.zIndex = String(waveId);
+        dClone.dataset.wave = String(waveId);
+        dClone.dataset.waveSlot = dId;
+        setThemeVarsOnElement(dClone, targetTheme);
+        drawerStack.appendChild(dClone);
+        const rx = cx - dr.left;
+        const ry = cy - dr.top;
 
-          const prevSurface = (activeDrawerTop[dId] && activeDrawerTop[dId].el.isConnected)
-            ? activeDrawerTop[dId].el
-            : orig;
-          const holeMask = `radial-gradient(circle at ${rx.toFixed(1)}px ${ry.toFixed(1)}px, transparent var(--wave-r), black calc(var(--wave-r) + 1px))`;
-          prevSurface.style.maskImage = holeMask;
-          prevSurface.style.webkitMaskImage = holeMask;
-          maskedPrevDrawers.push({ el: prevSurface, orig, dId });
-          activeDrawerTop[dId] = { el: dClone, waveId };
-          drawerClones.push({ el: dClone, rx, ry, dId, orig });
-        });
-        ["helpToggleBtn", "settingsToggleBtn"].forEach(bId => {
-          const btn = document.getElementById(bId);
-          if (!btn) return;
-          const br = btn.getBoundingClientRect();
-          if (br.width <= 0 || br.height <= 0) return;
-          const bClone = document.createElement("div");
-          bClone.className = bId === "settingsToggleBtn" ? "fab-wave-layer fab-settings" : "fab-wave-layer";
-          bClone.textContent = btn.textContent;
-          bClone.style.left = `${br.left}px`;
-          bClone.style.top = `${br.top}px`;
-          bClone.style.width = `${br.width}px`;
-          bClone.style.height = `${br.height}px`;
-          bClone.style.zIndex = String(waveId + 1);
-          setThemeVarsOnElement(bClone, targetTheme);
-          drawerStack.appendChild(bClone);
-          drawerClones.push({ el: bClone, rx: cx - br.left, ry: cy - br.top });
-        });
-      }
+        const prevSurface = (activeDrawerTop[dId] && activeDrawerTop[dId].el.isConnected)
+          ? activeDrawerTop[dId].el
+          : orig;
+        const holeMask = `radial-gradient(circle at ${rx.toFixed(1)}px ${ry.toFixed(1)}px, transparent var(--wave-r), black calc(var(--wave-r) + 1px))`;
+        prevSurface.style.maskImage = holeMask;
+        prevSurface.style.webkitMaskImage = holeMask;
+        maskAnimTargets.push(prevSurface);
+        activeDrawerTop[dId] = { el: dClone, waveId, orig };
+        drawerClones.push({ el: dClone, rx, ry, scrollTop });
+      });
+      fabInfos.forEach(({ bId, btn, br }) => {
+        const bClone = document.createElement("div");
+        bClone.className = bId === "settingsToggleBtn" ? "fab-wave-layer fab-settings" : "fab-wave-layer";
+        bClone.textContent = btn.textContent;
+        bClone.style.left = `${br.left}px`;
+        bClone.style.top = `${br.top}px`;
+        bClone.style.width = `${br.width}px`;
+        bClone.style.height = `${br.height}px`;
+        bClone.style.zIndex = String(waveId + 1);
+        bClone.dataset.wave = String(waveId);
+        bClone.dataset.waveSlot = bId;
+        setThemeVarsOnElement(bClone, targetTheme);
+        drawerStack.appendChild(bClone);
+        drawerClones.push({ el: bClone, rx: cx - br.left, ry: cy - br.top });
+      });
 
       mainStack.appendChild(mainLayer);
+      // Scroll offsets need layout; set them all together after every clone is in the DOM (one layout)
+      drawerClones.forEach(dc => { if (dc.scrollTop) dc.el.scrollTop = dc.scrollTop; });
+      scrollOffsets.forEach(({ i, top, left }) => {
+        const el = cloneScrollers && cloneScrollers[i];
+        if (el) { el.scrollTop = top; el.scrollLeft = left; }
+      });
+
       const anim = mainLayer.animate(
         [
           { clipPath: `circle(0px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)` },
@@ -3814,8 +3869,8 @@
           { duration: durationMs, easing: ease, fill: "forwards" }
         );
       });
-      maskedPrevDrawers.forEach(mp => {
-        mp.el.animate(
+      maskAnimTargets.forEach(el => {
+        el.animate(
           [
             { "--wave-r": "0px" },
             { "--wave-r": `${endRadius}px` }
@@ -3824,43 +3879,54 @@
         );
       });
 
+      const waveSlots = new Set(drawerClones.map(dc => dc.el.dataset.waveSlot));
+
       anim.onfinish = () => {
-        const clearRealMasksIfIdle = () => {
-          drawerClones.forEach(dc => {
-            if (dc.dId && activeDrawerTop[dc.dId] && activeDrawerTop[dc.dId].waveId === waveId) {
-              delete activeDrawerTop[dc.dId];
-              if (dc.orig) {
-                dc.orig.style.maskImage = "";
-                dc.orig.style.webkitMaskImage = "";
-              }
-            }
-          });
-        };
-        if (waveId > lastAppliedWaveId) {
-          lastAppliedWaveId = waveId;
-          document.documentElement.classList.add("no-theme-trans");
-          applyThemeImmediate(safeName);
-          clearRealMasksIfIdle();
-          document.documentElement.offsetHeight;
-          requestAnimationFrame(() => {
-            document.documentElement.classList.remove("no-theme-trans");
-            requestAnimationFrame(() => {
-              mainLayer.remove();
-              drawerClones.forEach(dc => dc.el.remove());
-            });
-          });
-        } else {
-          requestAnimationFrame(() => {
-            mainLayer.remove();
-            drawerClones.forEach(dc => dc.el.remove());
+        // This wave is now fully expanded, so every older wave layer underneath it is hidden: drop them.
+        Array.from(mainStack.children).forEach(el => {
+          if (Number(el.dataset.wave) < waveId) el.remove();
+        });
+        if (drawerStack) {
+          Array.from(drawerStack.children).forEach(el => {
+            if (Number(el.dataset.wave) < waveId && waveSlots.has(el.dataset.waveSlot)) el.remove();
           });
         }
+        // A newer wave is still expanding on top of this one (rapid clicks). Keep this layer as its
+        // static backdrop instead of re-theming the whole document now: the newest wave re-themes
+        // once and removes the remaining layers when it finishes.
+        if (waveId !== themeWaveSeq || waveId <= lastAppliedWaveId) return;
+        lastAppliedWaveId = waveId;
+        const staleLayers = Array.from(mainStack.children);
+        if (drawerStack) staleLayers.push(...drawerStack.children);
+
+        document.documentElement.classList.add("no-theme-trans");
+        applyThemeImmediate(safeName);
+        Object.keys(activeDrawerTop).forEach(dId => {
+          const entry = activeDrawerTop[dId];
+          delete activeDrawerTop[dId];
+          if (entry.orig) {
+            if (entry.orig.getAnimations) entry.orig.getAnimations().forEach(a => {
+              if (a.effect && a.effect.getKeyframes().some(k => "--wave-r" in k)) a.cancel();
+            });
+            entry.orig.style.maskImage = "";
+            entry.orig.style.webkitMaskImage = "";
+          }
+        });
+        document.documentElement.offsetHeight;
+        requestAnimationFrame(() => {
+          document.documentElement.classList.remove("no-theme-trans");
+          requestAnimationFrame(() => {
+            staleLayers.forEach(el => el.remove());
+          });
+        });
       };
     }
 
     function selectUserTheme(name, triggerEl, ev) {
       if (ev && ev.stopPropagation) ev.stopPropagation();
       const safeName = THEMES[name] ? name : "c01_crimson_noir";
+      // Clicking the theme that is already selected (or already switching in): nothing to animate
+      if (safeName === currentThemeName) return;
       currentThemeName = safeName;
       localStorage.setItem("ps_theme", safeName);
       document.querySelectorAll("[data-skin]").forEach(b => b.classList.toggle("active", b.dataset.skin === safeName));
