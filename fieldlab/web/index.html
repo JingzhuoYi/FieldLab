@@ -1107,11 +1107,13 @@
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
     }
-    /* Smooth mode theme switch: the browser snapshots old/new page as images; we only reveal the new one */
-    html.lite-fx::view-transition-old(root),
-    html.lite-fx::view-transition-new(root) {
-      animation: none;
-      mix-blend-mode: normal;
+    /* Smooth mode: drawers / pop-ups open and close instantly (button click ink-fill is kept: it is tiny) */
+    html.lite-fx .radial-panel,
+    html.lite-fx .radial-panel.open,
+    html.lite-fx #projCompareBackdrop,
+    html.lite-fx #thumbLightboxBackdrop,
+    html.lite-fx #thumbLightboxModal {
+      transition: none !important;
     }
     .lite-mode-grid {
       display: grid;
@@ -1887,7 +1889,7 @@
 
     <div class="help-card">
       <h4 data-i18n="setLiteTitle">⚡ 流畅模式</h4>
-      <div style="font-size:11px;color:var(--muted);" data-i18n="setLiteDesc">关闭毛玻璃模糊特效，让切换主题更流畅。选「自动」时，如果切换主题出现卡顿，会自动开启。</div>
+      <div style="font-size:11px;color:var(--muted);" data-i18n="setLiteDesc">关闭切换主题、切换板块、展开面板等动画和毛玻璃特效，界面更流畅（保留按钮点击的小动画）。选「自动」时，如果切换主题出现卡顿，会自动开启。</div>
       <div class="lite-mode-grid">
         <button id="liteModeAuto" class="set-theme-btn active" onclick="setLiteMode('auto', event)" data-i18n="liteModeAuto">自动</button>
         <button id="liteModeOn" class="set-theme-btn" onclick="setLiteMode('on', event)" data-i18n="liteModeOn">开启</button>
@@ -2213,7 +2215,7 @@
         setLang: "🌐 界面语言",
         setTheme: "🎨 主题换肤",
         setLiteTitle: "⚡ 流畅模式",
-        setLiteDesc: "关闭毛玻璃模糊特效，让切换主题更流畅。选「自动」时，如果切换主题出现卡顿，会自动开启。",
+        setLiteDesc: "关闭切换主题、切换板块、展开面板等动画和毛玻璃特效，界面更流畅（保留按钮点击的小动画）。选「自动」时，如果切换主题出现卡顿，会自动开启。",
         liteModeAuto: "自动",
         liteModeOn: "开启",
         liteModeOff: "关闭",
@@ -2496,7 +2498,7 @@
         setLang: "🌐 Language",
         setTheme: "🎨 Theme Skins",
         setLiteTitle: "⚡ Smooth Mode",
-        setLiteDesc: "Turns off frosted-glass blur for smoother theme switching. In Auto, it turns on by itself if theme switching stutters.",
+        setLiteDesc: "Turns off theme, tab and panel animations plus frosted-glass blur for a smoother UI (small button click effects stay). In Auto, it turns on by itself if theme switching stutters.",
         liteModeAuto: "Auto",
         liteModeOn: "On",
         liteModeOff: "Off",
@@ -2680,6 +2682,18 @@
       const toIdx = TAB_ORDER.indexOf(tab);
       activeTab = tab;
 
+      // Smooth mode: show the new panel instantly (the sliding panels + height change are the heavy part)
+      if (isLiteActive()) {
+        tabSlideAnims.forEach(a => { try { a.cancel(); } catch {} });
+        tabSlideAnims = [];
+        ++tabSlideToken;
+        resetAllTabPanels(document.getElementById(TAB_PANEL_MAP[tab]));
+        const st = document.getElementById("tabStage");
+        if (st) { st.style.transition = ""; st.style.height = ""; }
+        renderContextualHelp();
+        return;
+      }
+
       const stage = document.getElementById("tabStage");
       const panels = TAB_ORDER.map(k => document.getElementById(TAB_PANEL_MAP[k]));
       const inEl = panels[toIdx];
@@ -2843,7 +2857,7 @@
           const next = el.getBoundingClientRect();
           const dx = prev.left - next.left;
           const dy = prev.top - next.top;
-          if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+          if (!isLiteActive() && (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5)) {
             el.animate(
               [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "translate(0, 0)" }],
               { duration: 300, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
@@ -3904,24 +3918,13 @@
         if (el.scrollTop || el.scrollLeft) scrollOffsets.push({ i, top: el.scrollTop, left: el.scrollLeft });
       });
 
-      // Smooth mode: same circular reveal, but done on two page snapshots instead of live page copies.
-      // Much lighter for weak GPUs (nothing is re-drawn while the circle grows).
-      if (isLiteActive() && typeof document.startViewTransition === "function" && !mainStack.children.length) {
+      // Smooth mode: switch instantly, no wave animation
+      if (isLiteActive() && !mainStack.children.length) {
         const root = document.documentElement;
         root.classList.add("no-theme-trans");
-        const vt = document.startViewTransition(() => applyThemeImmediate(safeName));
-        vt.ready.then(() => {
-          root.animate(
-            { clipPath: [
-              `circle(0px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`,
-              `circle(${endRadius}px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`
-            ] },
-            { duration: durationMs, easing: ease, pseudoElement: "::view-transition-new(root)" }
-          );
-        }).catch(() => {});
-        vt.finished.finally(() => {
-          requestAnimationFrame(() => root.classList.remove("no-theme-trans"));
-        });
+        applyThemeImmediate(safeName);
+        root.offsetHeight;
+        requestAnimationFrame(() => root.classList.remove("no-theme-trans"));
         return;
       }
 
@@ -4957,7 +4960,7 @@
       lastHelpHtml = nextHtml;
 
       // If ? drawer is closed, swap silently (radial open animation will reveal it)
-      if (!drawer.classList.contains("open")) {
+      if (!drawer.classList.contains("open") || isLiteActive()) {
         body.innerHTML = nextHtml;
         return;
       }
